@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+outputs/*
+!outputs/.gitkeep
+data/samples/*
+!data/samples/.gitkeep
+data/demo/*
+!data/demo/.gitkeep
+!data/demo/demo_manifest.csv
+reports_and_charts/demo_gallery.jpg
+handover/
+*.zip
+

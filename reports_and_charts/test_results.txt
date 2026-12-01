@@ -1,0 +1,1 @@
+﻿Automated test run on 2026-12-01: 10 passed. See docs/algorithm_and_image_evaluation.md for technical smoke-test descriptions.

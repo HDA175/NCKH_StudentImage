@@ -1,0 +1,6 @@
+Pillow>=11.0,<14.0
+numpy>=2.0,<3.0
+# Use the OpenCV 4.x ABI with the fixed-shape YuNet 2023mar ONNX model.
+opencv-contrib-python-headless==4.13.0.92
+pytest>=8.0,<10.0
+

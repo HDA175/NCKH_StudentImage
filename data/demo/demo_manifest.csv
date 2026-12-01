@@ -1,0 +1,6 @@
+filename,image_type,scenario,description,include_in_gallery,synthetic
+demo1.png,id_card,upright_single_face,"Ảnh thẻ dọc, YuNet phát hiện đúng một khuôn mặt",true,false
+demo2.jpg,id_card,rotated_single_face,"Ảnh bị xoay ngang, thử tự động hiệu chỉnh hướng khi thiếu EXIF",true,false
+sample.png,id_card,duplicate_of_demo2,"Ảnh gần như trùng với demo2.jpg sau khi xoay; không tính là ảnh demo độc lập",false,false
+evidence.jpg,evidence,group_activity,"Ảnh hoạt động nhóm; xử lý theo nhánh ảnh minh chứng, giữ tỷ lệ và resize",true,false
+no_face_synthetic.png,id_card,synthetic_no_face,"Ảnh cảnh trường học tổng hợp, không chứa người; kiểm thử nhánh từ chối 0 khuôn mặt",true,true
