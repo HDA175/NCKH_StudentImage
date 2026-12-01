@@ -18,7 +18,7 @@ Mô-đun `image_core` tiếp nhận dữ liệu ảnh dưới dạng bytes và l
 
 ## 3. Chuẩn hóa ảnh thẻ
 
-Với `image_type = id_card`, mô-đun sử dụng YuNet thông qua API `FaceDetectorYN` của OpenCV để phát hiện khuôn mặt. Ngưỡng confidence hiện đặt ở 0,80. Nếu không phát hiện khuôn mặt ở hướng hiện tại, mô-đun thử lại ở các hướng xoay vuông góc để khắc phục trường hợp ảnh bị xoay nhưng thiếu EXIF. Nếu sau bước này không phát hiện đúng một khuôn mặt, hệ thống trả về trạng thái không đạt và không tạo ảnh thẻ chuẩn hóa. Nếu phát hiện đúng một khuôn mặt, hệ thống xác định vùng crop theo tâm và kích thước khuôn mặt, tạo khung chân dung tỷ lệ 3:4, sau đó resize về 600×800 pixel.
+Với `image_type = id_card`, mô-đun sử dụng YuNet thông qua API `FaceDetectorYN` của OpenCV để phát hiện khuôn mặt. Ngưỡng confidence hiện đặt ở 0,70. Để giảm độ trễ với ảnh độ phân giải cao, ảnh được thu nhỏ tối đa 1920 pixel ở cạnh dài nhất khi đưa vào YuNet; bounding box được quy đổi ngược về tọa độ ảnh gốc để crop. Phiên model YuNet được cache trong worker để tránh khởi tạo ONNX mỗi lần xử lý. Nếu ảnh đầu vào nằm ngang, mô-đun thử các hướng xoay vuông góc ngay cả khi hướng ban đầu có phát hiện; hệ thống ưu tiên hướng dọc sau khi so sánh số khuôn mặt và confidence để tránh giữ nhầm phát hiện yếu trên ảnh xoay sai. Nếu không phát hiện khuôn mặt, mô-đun cũng thử lại các hướng 90°, 180° và 270°. Nếu sau bước này không phát hiện đúng một khuôn mặt, hệ thống trả về trạng thái không đạt và không tạo ảnh thẻ chuẩn hóa. Nếu phát hiện đúng một khuôn mặt, hệ thống xác định vùng crop theo tâm và kích thước khuôn mặt, tạo khung chân dung tỷ lệ 3:4, sau đó resize về 600×800 pixel.
 
 Quy tắc này nhằm mô phỏng bước kiểm tra ảnh thẻ sinh viên trong bản demo. YuNet chỉ thực hiện phát hiện khuôn mặt, không nhận diện danh tính và không xác minh người trong ảnh là sinh viên nào.
 
@@ -46,7 +46,7 @@ Mô-đun không tự ghi ảnh tải lên xuống đĩa. Việc lưu ảnh gốc
 
 ## 7. Phương pháp đánh giá Precision, Recall và F1-score
 
-Đối với phạm vi demo hiện tại, bài toán đánh giá được xác định là phân loại ảnh thẻ đạt/không đạt điều kiện có đúng một khuôn mặt:
+Khi nhóm có bộ dữ liệu nghiên cứu được cấp phép và nhãn chuẩn độc lập, có thể đánh giá bài toán phân loại ảnh thẻ đạt/không đạt điều kiện có đúng một khuôn mặt:
 
 - Nhãn chuẩn `valid`: người gán nhãn xác nhận ảnh có đúng một khuôn mặt.
 - Nhãn chuẩn `invalid`: người gán nhãn xác nhận ảnh không có khuôn mặt hoặc có từ hai khuôn mặt trở lên.
@@ -59,32 +59,26 @@ Từ nhãn chuẩn và dự đoán, lập ma trận nhầm lẫn gồm TP, FP, F
 - Recall = TP / (TP + FN)
 - F1-score = 2 × Precision × Recall / (Precision + Recall)
 
-Chỉ sử dụng tập `test` để báo cáo kết quả cuối. Nhãn `face_count` trong `data/labels.csv` phải được người gán nhãn kiểm tra thủ công; không lấy kết quả của chính YuNet làm nhãn chuẩn. Script `scripts/evaluate_dataset.py` tạo dự đoán và tính các chỉ số, đồng thời lưu `outputs/predictions.csv`.
+Chỉ sử dụng tập `test` của bộ dữ liệu được phép dùng cho đánh giá để báo cáo kết quả. Nhãn `face_count` phải được kiểm tra độc lập qua nội dung ảnh; không lấy kết quả của chính YuNet làm nhãn chuẩn. Script `scripts/evaluate_dataset.py` tính các chỉ số và lưu dự đoán. Script cố ý từ chối split `demo` để không dùng ảnh Pexels làm benchmark ML/AI.
 
 Lưu ý: các chỉ số này đo khả năng phân loại điều kiện “đúng một khuôn mặt” của ảnh thẻ trong bộ dữ liệu đang dùng; chúng không đánh giá độ chính xác tọa độ bounding box hoặc nhận diện danh tính.
 
 ## 8. Kết quả kiểm thử mã nguồn hiện tại
 
-- Kiểm thử tự động: **10 test passed** trên môi trường Python 3.14.7, Pillow 12.2.0, NumPy 2.4.4 và OpenCV-contrib 4.13.0.92.
+- Kiểm thử tự động: **12 test passed** trên môi trường Python 3.14.7, Pillow 12.2.0, NumPy 2.4.4 và OpenCV-contrib 4.13.0.92.
 - Smoke-test ảnh kỹ thuật có một khuôn mặt: YuNet phát hiện 1 khuôn mặt; pipeline tạo ảnh 600×800 pixel với dung lượng 103.318 bytes.
 - Smoke-test ảnh mẫu nhiều người từ thư mục ví dụ của OpenCV: YuNet phát hiện 58 khuôn mặt; pipeline từ chối ảnh thẻ theo điều kiện không đúng một khuôn mặt.
 - Kiểm thử ảnh demo bị xoay ngang nhưng không có EXIF: lần phát hiện đầu tiên không thấy mặt; sau khi thử các hướng xoay, hệ thống tự hiệu chỉnh 270°, phát hiện 1 khuôn mặt và chuẩn hóa thành ảnh 600×800 pixel.
-- Ảnh minh chứng nhóm hiện có, khi cố ý đưa vào nhánh `id_card`, được YuNet phát hiện 22 khuôn mặt và bị từ chối; cùng ảnh này khi chọn `evidence` được xử lý theo nhánh minh chứng.
+- Trong 20 ảnh stock dùng để trình diễn pipeline, hai ảnh nhóm được đưa vào nhánh `id_card`; YuNet lần lượt phát hiện 4 và 3 khuôn mặt và từ chối cả hai. Mười ảnh đơn là tình huống thử crop ảnh thẻ; tám ảnh còn lại được xử lý qua nhánh `evidence`. Đây là các lần chạy minh họa chức năng, không phải phép đo hiệu năng mô hình.
 - Kiểm thử ảnh cảnh trường học tổng hợp không có người: YuNet không phát hiện khuôn mặt và pipeline từ chối ảnh thẻ. Ảnh tổng hợp này chỉ phục vụ kiểm thử, không thuộc bộ dữ liệu nghiên cứu.
 
 Các smoke-test trên chỉ xác nhận luồng phần mềm hoạt động. Chúng không thay thế đánh giá trên bộ dữ liệu nghiên cứu của nhóm.
 
-## 9. Kết quả đánh giá trên bộ dữ liệu đề tài
+## 9. Bộ demo 20 ảnh và giới hạn đánh giá
 
-Chưa có kết quả để báo cáo tại thời điểm lập bản nháp vì thư mục `data/samples/` chưa có ảnh và `data/labels.csv` mới là file khung. Sau khi thu thập, được phép sử dụng, ẩn danh và gán nhãn bộ ảnh, cần cập nhật:
+Thư mục `data/samples/` có 20 ảnh stock Pexels phục vụ minh họa luồng xử lý: 10 ảnh chân dung một người, 2 ảnh nhóm (3 và 4 người) để minh họa quy tắc từ chối ảnh thẻ nhiều khuôn mặt, và 8 ảnh hoạt động/lớp học để minh họa nhánh `evidence`. Tất cả được đánh dấu `split=demo` trong `data/labels.csv`; nguồn, tác giả và đường dẫn tải được ghi trong `data/samples/sources.csv`.
 
-| Chỉ số | Kết quả trên tập test |
-|---|---:|
-| Số ảnh test | Chưa có dữ liệu |
-| Precision | Chưa có dữ liệu |
-| Recall | Chưa có dữ liệu |
-| F1-score | Chưa có dữ liệu |
-| Mục tiêu F1-score | ≥ 95% |
+Không báo cáo Precision/Recall/F1 từ bộ ảnh Pexels này. Pexels cho phép tải và sử dụng ảnh miễn phí, không bắt buộc ghi công; tuy nhiên điều khoản Pexels có các hạn chế về việc biên soạn nội dung thành bộ dữ liệu ML/AI khi chưa có quyền phù hợp. Do đó, gói này chỉ phục vụ minh họa trực quan ảnh trước/sau và chức năng chuẩn hóa, không phải tập benchmark.
 
-Không ghi mục tiêu 95% thành kết quả thực tế trước khi chạy đánh giá. Nếu kết quả thực nghiệm thấp hơn mục tiêu, cần báo cáo đúng số liệu và phân tích nguyên nhân.
+Khi nhóm có dữ liệu được phép sử dụng để đánh giá mô hình, cần tách riêng ảnh nghiên cứu, xây dựng nhãn chuẩn độc lập và mới dùng script đánh giá trên split `test`. YuNet bỏ sót một số ảnh chân dung khó trong các lần chạy minh họa; cần đo lại trên tập dữ liệu phù hợp trước khi kết luận hiệu năng.
 

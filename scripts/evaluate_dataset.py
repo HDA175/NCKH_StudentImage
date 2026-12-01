@@ -130,6 +130,15 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "outputs" / "predictions.csv")
     args = parser.parse_args()
 
+    if args.split.strip().lower() == "demo":
+        print(
+            "Từ chối tính Precision/Recall/F1 trên split=demo. Ảnh Pexels trong bộ demo "
+            "chỉ dùng minh họa luồng xử lý, không phải tập benchmark ML/AI được cấp phép. "
+            "Hãy dùng bộ dữ liệu có quyền sử dụng và nhãn chuẩn độc lập cho split=test.",
+            file=sys.stderr,
+        )
+        return 2
+
     try:
         metrics = evaluate(args.labels, args.data_root, args.split, args.output)
     except Exception as exc:  # CLI boundary: print a useful error and return non-zero.

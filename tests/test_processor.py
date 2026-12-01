@@ -3,6 +3,7 @@ from io import BytesIO
 from PIL import Image
 
 from image_core.processor import process_image
+import image_core.processor as processor_module
 from image_core.config import MODEL_PATH
 from image_core.face_detector import YuNetFaceDetector
 from image_core.validator import ImageValidationError, validate_image_bytes
@@ -71,12 +72,17 @@ def test_id_card_without_face_is_rejected_by_yunet():
     assert result["face_count"] == 0
 
 
-def test_id_card_with_pixels_rotated_but_no_exif_is_auto_corrected():
-    # This demo photo is physically sideways and does not rely on EXIF metadata.
-    image_path = MODEL_PATH.parents[1] / "data" / "demo" / "demo2.jpg"
-    if not image_path.is_file():
-        raise AssertionError(f"Missing rotated demo fixture: {image_path}")
-    result = process_image(image_path.read_bytes(), "id_card")
+def test_id_card_with_pixels_rotated_but_no_exif_is_auto_corrected(monkeypatch):
+    # Use a fake detector so this unit test is independent of stock-photo files.
+    class OrientationAwareFakeDetector:
+        def detect(self, image_rgb):
+            height, width = image_rgb.shape[:2]
+            if height <= width:
+                return []
+            return [{"x": 300, "y": 350, "width": 300, "height": 400, "confidence": 0.99}]
+
+    monkeypatch.setattr(processor_module, "_get_detector", lambda _path: OrientationAwareFakeDetector())
+    result = process_image(make_image("JPEG", size=(1600, 1200)), "id_card")
     assert result["success"] is True
     assert result["face_count"] == 1
     assert result["orientation_correction_degrees"] in {90, 180, 270}
@@ -91,4 +97,27 @@ def test_synthetic_no_face_demo_is_rejected():
     assert result["success"] is False
     assert result["code"] == "FACE_COUNT_INVALID"
     assert result["face_count"] == 0
+
+
+def test_yunet_rescales_boxes_back_to_original_coordinates():
+    detector = YuNetFaceDetector()
+
+    class FakeDetector:
+        def __init__(self):
+            self.input_size = None
+
+        def setInputSize(self, size):
+            self.input_size = size
+
+        def detect(self, image):
+            assert image.shape[1] == 1280
+            assert image.shape[0] == 1920
+            detection = np.array([[10, 20, 30, 40, 0, 0, 0, 0, 0, 0, 0, 0.91]], dtype=np.float32)
+            return 1, detection
+
+    detector.detector = FakeDetector()
+    faces = detector.detect(np.zeros((3840, 2560, 3), dtype=np.uint8))
+    assert faces == [
+        {"x": 20, "y": 40, "width": 60, "height": 80, "confidence": float(np.float32(0.91))}
+    ]
 

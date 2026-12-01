@@ -1,39 +1,48 @@
 # Trạng thái bàn giao – Hà Đức Anh
 
-Ngày kiểm tra: 01/12/2026.
+Ngày cập nhật: 01/12/2026.
 
-## Đã chuẩn bị
+## 1. Sản phẩm đã hoàn thiện
 
-- `image_core/` gồm validator, face detector YuNet, processor và config.
-- Model YuNet ONNX cùng giấy phép và SHA-256.
-- `requirements.txt`, `README.md`, CLI xử lý ảnh.
-- Công cụ tạo nhãn trống từ thư mục `data/samples/`.
-- Công cụ đánh giá Precision/Recall/F1 trên nhãn đã được người gán nhãn xác minh.
-- Bộ kiểm thử tự động: 10 test passed tại thời điểm kiểm tra.
-- Gallery minh họa và CSV kết quả cho các tình huống demo hiện có.
-- Bản nháp thuật toán/đánh giá ảnh và hợp đồng giao tiếp cho thành viên Tài.
-- Package bàn giao riêng cho Tài và Dũng trong `handover/`.
+- `image_core/`: kiểm tra file ảnh, hiệu chỉnh EXIF, phát hiện khuôn mặt YuNet, tự thử góc xoay cho ảnh thẻ nằm ngang, crop 3:4, chuẩn hóa 600×800, resize ảnh minh chứng, nén JPEG dưới 200.000 bytes.
+- `models/`: YuNet ONNX, giấy phép và hướng dẫn xác minh SHA-256.
+- `requirements.txt`, `README.md`, CLI, ví dụ tích hợp Streamlit, công cụ audit dữ liệu, tạo nhãn, đánh giá chỉ số và tạo gallery.
+- `data/samples/`: 20 ảnh Pexels cho demo, kèm `sources.csv` ghi tác giả/URL/giấy phép và `data/labels.csv` có nhãn thủ công.
+- `outputs/sample_dataset/`: 5 trang gallery cho 20 ảnh, ảnh kết quả/JSON thành công và bảng thống kê xử lý theo từng ảnh.
+- `docs/algorithm_and_image_evaluation.md`: mô tả thuật toán và kết quả demo, đã cập nhật theo code mới.
+- `handover/for_tai.zip`, `handover/for_dung.zip`: hai gói bàn giao riêng.
+- `handover/dataset_20_images.zip`: bộ ảnh demo, nhãn và nguồn để nhóm dùng nội bộ.
 
-## Dữ liệu demo hiện có
+## 2. Bộ dữ liệu demo 20 ảnh
 
-- `demo1.png`: ảnh thẻ dọc, YuNet phát hiện 1 khuôn mặt.
-- `demo2.jpg`: ảnh thẻ bị xoay ngang, hệ thống tự hiệu chỉnh 270° và phát hiện 1 khuôn mặt.
-- `evidence.jpg`: ảnh minh chứng hoạt động nhóm, giữ tỷ lệ và resize cạnh dài về tối đa 1280 px.
-- `evidence.jpg` khi cố ý chọn loại `id_card`: YuNet phát hiện 22 khuôn mặt và từ chối, minh họa nhánh nhiều khuôn mặt.
-- `no_face_synthetic.png`: ảnh tổng hợp không có người, chỉ dùng kiểm thử nhánh từ chối 0 khuôn mặt; không phải ảnh dữ liệu nghiên cứu.
-- `sample.png`: bản gần trùng với `demo2.jpg` sau khi xoay; không tính là ảnh demo độc lập.
+- 10 ảnh có một người, dùng minh họa nhánh ảnh thẻ.
+- 2 ảnh nhóm, có lần lượt 4 và 3 người, dùng minh họa nhánh ảnh thẻ từ chối nhiều khuôn mặt.
+- 8 ảnh hoạt động/lớp học, dùng minh họa nhánh `evidence`.
+- Tất cả 20 file ảnh có hàng tương ứng trong `data/labels.csv` với `split=demo`; nguồn và giấy phép ghi trong `data/samples/sources.csv`.
+- Đây là ảnh stock Pexels để demo pipeline, không phải ảnh sinh viên TDMU và không đại diện cho dữ liệu nghiên cứu thực tế. Pexels cho phép dùng miễn phí, attribution không bắt buộc; điều khoản hạn chế việc biên soạn nội dung thành dataset ML/AI khi chưa có quyền phù hợp.
 
-Do đó hiện có 3 ảnh thực tế không trùng nhau và 1 ảnh synthetic phục vụ kiểm thử (gallery thể hiện 5 tình huống do ảnh nhóm được chạy ở hai loại luồng). Nếu cho phép ảnh synthetic là một tình huống demo, còn thiếu 6 ảnh độc lập để đủ 10; nếu cả 10 ảnh demo đều phải là ảnh thực tế thì còn thiếu 7 ảnh thực tế khác nhau.
+## 3. Đánh giá demo
 
-## Các phần chưa thể hoàn tất nếu không có đầu vào của nhóm
+Audit: 20/20 ảnh, không có lỗi cấu trúc, không thiếu nhãn và không có file trùng SHA-256. 20 ảnh được gắn split `demo` và không được dùng để tính Precision/Recall/F1.
 
-1. Bộ 300 ảnh mẫu: thư mục `data/samples/` hiện chưa có ảnh. Cần ảnh từ nguồn được phép sử dụng, sau đó ẩn danh và phân loại.
-2. Nhãn dữ liệu: `data/labels.csv` hiện là file khung. Không thể tự suy đoán nhãn chuẩn; người gán nhãn phải xác nhận `face_count`, `label` và split.
-3. F1-score thực nghiệm: chưa thể tính vì chưa có tập kiểm thử và nhãn chuẩn. 95% là mục tiêu, không phải kết quả.
-4. Đủ 10 ảnh demo: còn thiếu ảnh khác nhau do thư mục hiện chỉ có 3 ảnh thực tế độc lập và 1 ảnh synthetic.
-5. Đẩy GitHub: Git đã được cài; repository local đã khởi tạo trên nhánh `main` và có commit `6fd9efc`. Chưa thể tạo/push repository từ tài khoản vì kết nối GitHub chưa được xác nhận; cần chọn repository riêng tư khi có ảnh chân dung/ảnh nhóm.
+Kết quả xử lý từng ảnh được trình bày trong 5 trang gallery và `sample_dataset_summary.csv`. Có một ảnh chân dung khó mà YuNet không phát hiện được; đây là ghi chú kỹ thuật để nhóm nhìn thấy giới hạn khi demo, không phải chỉ số benchmark.
 
-## Lưu ý dữ liệu và quyền riêng tư
+Kiểm thử code: **12 test passed** sau lần cập nhật cuối. Gallery vẽ bounding box trên ảnh thu nhỏ sau khi resize để khung YuNet vẫn nhìn thấy.
 
-Không đưa ảnh sinh viên hoặc ảnh nhóm lên repository công khai nếu chưa có sự cho phép phù hợp. Ảnh demo và dataset nghiên cứu nên tách biệt; ảnh synthetic không được đưa vào phép đánh giá đại diện cho dữ liệu sinh viên.
+## 4. Gói bàn giao cho các thành viên
+
+### Văn Thành Tài
+
+`handover/for_tai.zip` chứa code `image_core`, model YuNet, requirements, CLI, script kiểm tra/evaluate, ví dụ Streamlit, hợp đồng interface và ảnh demo hiện có. Bộ 20 ảnh mẫu kèm nhãn/nguồn được đóng riêng trong `handover/dataset_20_images.zip`.
+
+### Trần Anh Dũng
+
+`handover/for_dung.zip` chứa bản nháp Thuật toán và Đánh giá ảnh, gallery 20 ảnh và CSV thông số xử lý. Cần giữ nguyên cảnh báo rằng ảnh stock chỉ minh họa pipeline, không đại diện sinh viên TDMU và không có F1 benchmark.
+
+## 5. GitHub
+
+- Repository local đã có trên nhánh `main`; GitHub CLI đã được cài ở phạm vi tài khoản người dùng.
+- `gh auth status` xác nhận chưa đăng nhập GitHub; chưa có remote GitHub và chưa push.
+- Người dùng đã xác nhận plugin GitHub đã kết nối, nhưng các thao tác repository không xuất hiện trong danh sách công cụ được cấp cho phiên này. Cần đăng nhập GitHub CLI hoặc mở được công cụ GitHub tương ứng, sau đó tạo repository riêng tư trước khi push. Không khẳng định đã tạo/push repository.
+- Ảnh stock và ảnh chân dung không được đưa vào repository công khai; bộ 20 ảnh được giữ trong ZIP riêng để bàn giao.
 

@@ -8,7 +8,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from .config import MODEL_PATH
+from .config import FACE_DETECTION_MAX_EDGE, MODEL_PATH
 
 
 class FaceModelError(RuntimeError):
@@ -16,7 +16,7 @@ class FaceModelError(RuntimeError):
 
 
 class YuNetFaceDetector:
-    def __init__(self, model_path: str | Path = MODEL_PATH, score_threshold: float = 0.80):
+    def __init__(self, model_path: str | Path = MODEL_PATH, score_threshold: float = 0.70):
         self.model_path = Path(model_path)
         if not self.model_path.is_file():
             raise FaceModelError(
@@ -40,8 +40,19 @@ class YuNetFaceDetector:
             raise FaceModelError("Ảnh đưa vào YuNet phải là ảnh RGB 3 kênh.")
         height, width = image_rgb.shape[:2]
         image_bgr = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2BGR)
+        scale = min(1.0, FACE_DETECTION_MAX_EDGE / max(width, height))
+        if scale < 1.0:
+            detection_width = max(1, round(width * scale))
+            detection_height = max(1, round(height * scale))
+            image_bgr = cv2.resize(
+                image_bgr,
+                (detection_width, detection_height),
+                interpolation=cv2.INTER_AREA,
+            )
+        else:
+            detection_width, detection_height = width, height
         try:
-            self.detector.setInputSize((width, height))
+            self.detector.setInputSize((detection_width, detection_height))
             _, detections = self.detector.detect(image_bgr)
         except cv2.error as exc:
             raise FaceModelError(f"YuNet không xử lý được ảnh: {exc}") from exc
@@ -49,8 +60,11 @@ class YuNetFaceDetector:
         results: list[dict[str, Any]] = []
         if detections is None:
             return results
+        inverse_scale = 1.0 / scale
         for row in detections:
-            x, y, box_width, box_height = [int(round(value)) for value in row[:4]]
+            x, y, box_width, box_height = [
+                int(round(float(value) * inverse_scale)) for value in row[:4]
+            ]
             results.append(
                 {
                     "x": max(0, x),

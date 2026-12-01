@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "data" / "samples"
 LABELS = ROOT / "data" / "labels.csv"
 EXTENSIONS = {".jpg", ".jpeg", ".png"}
-VALID_SPLITS = {"train", "validation", "test"}
+VALID_SPLITS = {"train", "validation", "test", "demo"}
 
 
 def sha256(path: Path) -> str:
@@ -27,7 +27,7 @@ def sha256(path: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--expected-count", type=int, default=300)
+    parser.add_argument("--expected-count", type=int, default=20)
     args = parser.parse_args()
 
     files = sorted(
@@ -37,6 +37,7 @@ def main() -> int:
     print(f"Image files found: {len(files)} / expected {args.expected_count}")
 
     labels: dict[str, dict[str, str]] = {}
+    errors = False
     if not LABELS.is_file():
         print(f"ERROR: labels.csv not found: {LABELS}")
         return 1
@@ -71,7 +72,7 @@ def main() -> int:
     split_counts: Counter[str] = Counter()
     type_counts: Counter[str] = Counter()
     seen_hashes: dict[str, str] = {}
-    errors = bool(missing_rows or missing_files)
+    errors = errors or bool(missing_rows or missing_files)
     for path in files:
         relative = path.relative_to(SAMPLES).as_posix()
         try:

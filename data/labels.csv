@@ -1,1 +1,21 @@
 ﻿filename,image_type,split,face_count,label,notes
+idcard_01.jpg,id_card,demo,1,valid,"One person; full-body or angled portrait, useful for face-centered crop demonstration."
+idcard_02.jpg,id_card,demo,1,valid,One visible person; seated and angled pose.
+idcard_03.jpg,id_card,demo,1,valid,One visible face confirmed visually; YuNet may miss this challenging example.
+idcard_04.jpg,id_card,demo,1,valid,One person; vertical portrait with a slightly angled face.
+idcard_05.jpg,id_card,demo,1,valid,One person; close portrait.
+idcard_06.jpg,id_card,demo,1,valid,One person; medium portrait.
+idcard_07.jpg,id_card,demo,1,valid,One person; black-and-white studio portrait.
+idcard_08.jpg,id_card,demo,1,valid,One person; full-body studio portrait.
+idcard_09.jpg,id_card,demo,1,valid,One person; close portrait.
+idcard_10.jpg,id_card,demo,1,valid,One person; front-facing portrait.
+idcard_negative_group.jpg,id_card,demo,4,invalid,Four people visually observed; group image for multi-face rejection demonstration.
+evidence_01.jpg,evidence,demo,,not_applicable,Outdoor group activity image.
+idcard_negative_group_02.jpg,id_card,demo,3,invalid,Three people visually observed; group image for multi-face rejection demonstration.
+evidence_03.jpg,evidence,demo,,not_applicable,Students walking through a campus.
+evidence_04.jpg,evidence,demo,,not_applicable,College students walking together on campus.
+evidence_05.jpg,evidence,demo,,not_applicable,Student presenting in front of classmates.
+evidence_06.jpg,evidence,demo,,not_applicable,Group of students studying outdoors.
+evidence_07.jpg,evidence,demo,,not_applicable,Students discussing coursework in a classroom.
+evidence_08.jpg,evidence,demo,,not_applicable,Students collaborating around computers in a classroom.
+evidence_09.jpg,evidence,demo,,not_applicable,Two students conducting a science experiment.

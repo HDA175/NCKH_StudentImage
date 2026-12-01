@@ -38,6 +38,24 @@ def _fit(image: Image.Image, width: int, height: int) -> Image.Image:
     return canvas
 
 
+def _fit_with_boxes(image: Image.Image, faces: list[dict[str, object]], width: int, height: int) -> Image.Image:
+    preview = image.copy().convert("RGB")
+    scale = min(width / preview.width, height / preview.height)
+    preview = preview.resize((max(1, round(preview.width * scale)), max(1, round(preview.height * scale))), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGB", (width, height), "#e9edf2")
+    offset_x, offset_y = (width - preview.width) // 2, (height - preview.height) // 2
+    canvas.paste(preview, (offset_x, offset_y))
+    draw = ImageDraw.Draw(canvas)
+    for face in faces:
+        x1 = offset_x + int(round(float(face["x"]) * scale))
+        y1 = offset_y + int(round(float(face["y"]) * scale))
+        x2 = x1 + int(round(float(face["width"]) * scale))
+        y2 = y1 + int(round(float(face["height"]) * scale))
+        draw.rectangle((x1, y1, x2, y2), outline="#00be50", width=4)
+        draw.text((x1, max(0, y1 - 18)), f"YuNet {float(face['confidence']):.2f}", fill="#008c3c", font=_font(14))
+    return canvas
+
+
 def main() -> int:
     if not MANIFEST.is_file():
         raise FileNotFoundError(f"Thiếu manifest: {MANIFEST}")
@@ -68,14 +86,6 @@ def main() -> int:
         orientation = int(result.get("orientation_correction_degrees", 0) or 0)
         if image_type == "id_card" and orientation:
             original = original.rotate(-orientation, expand=True)
-        annotated = original.copy()
-        draw = ImageDraw.Draw(annotated)
-        for face in result.get("faces", []):
-            x, y = int(face["x"]), int(face["y"])
-            w, h = int(face["width"]), int(face["height"])
-            draw.rectangle((x, y, x + w, y + h), outline="#00a650", width=6)
-            draw.text((x, max(0, y - 28)), f"YuNet {face['confidence']:.2f}", fill="#00a650", font=_font(18))
-
         if result["success"]:
             output = Image.open(BytesIO(result["image_bytes"])).convert("RGB")
             (OUTPUT_DIR / f"{input_path.stem}_standardized.jpg").write_bytes(result["image_bytes"])
@@ -85,7 +95,7 @@ def main() -> int:
             failure_draw.text((35, 330), "IMAGE REJECTED", fill="#b42318", font=_font(28))
             failure_draw.text((35, 380), result["code"], fill="#b42318", font=_font(20))
 
-        source_preview = _fit(annotated, panel_width, panel_height)
+        source_preview = _fit_with_boxes(original, result.get("faces", []), panel_width, panel_height)
         output_preview = _fit(output, panel_width, panel_height)
         reduction = None
         if result.get("size_bytes") and result.get("original_size_bytes"):

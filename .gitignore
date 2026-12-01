@@ -9,10 +9,13 @@ outputs/*
 data/samples/*
 !data/samples/.gitkeep
 !data/samples/README.md
+!data/samples/sources.csv
 data/demo/*
 !data/demo/.gitkeep
 !data/demo/demo_manifest.csv
-reports_and_charts/demo_gallery.jpg
+!data/demo/no_face_synthetic.png
+reports_and_charts/*
+!reports_and_charts/README.md
 handover/
 *.zip
 

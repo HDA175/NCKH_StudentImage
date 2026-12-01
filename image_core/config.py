@@ -14,5 +14,7 @@ MAX_IMAGE_PIXELS = 40_000_000
 # 1280 pixels on their longest edge while preserving their original ratio.
 ID_PHOTO_SIZE = (600, 800)
 EVIDENCE_MAX_EDGE = 1280
+# Limit YuNet's input size for predictable latency on high-resolution stock photos.
+FACE_DETECTION_MAX_EDGE = 1920
 JPEG_FORMAT = "JPEG"
 

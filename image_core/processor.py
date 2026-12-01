@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from io import BytesIO
+from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -13,6 +14,12 @@ from PIL import Image, ImageOps
 from .config import EVIDENCE_MAX_EDGE, ID_PHOTO_SIZE, MAX_OUTPUT_BYTES, MODEL_PATH
 from .face_detector import FaceModelError, YuNetFaceDetector
 from .validator import ImageValidationError, validate_image_bytes
+
+
+@lru_cache(maxsize=2)
+def _get_detector(model_path: str) -> YuNetFaceDetector:
+    """Reuse YuNet model sessions when a worker handles multiple images."""
+    return YuNetFaceDetector(model_path)
 
 
 def _face_centered_3x4_crop(image: Image.Image, face: dict[str, Any]) -> Image.Image:
@@ -144,13 +151,17 @@ def process_image(
 
     if normalized_type == "id_card":
         try:
-            detector = YuNetFaceDetector(model_path or MODEL_PATH)
+            detector_path = str(Path(model_path or MODEL_PATH).resolve())
+            detector = _get_detector(detector_path)
             faces = detector.detect(np.asarray(image))
-            # Some cameras/apps rotate the pixels but drop the EXIF orientation
-            # tag. If the normal orientation yields no face, retry the other
-            # right-angle orientations and keep the strongest detection.
-            if not faces:
+            # Landscape ID-card uploads are often portraits whose pixels were
+            # rotated while the EXIF tag was lost. Compare right-angle
+            # orientations even when the landscape frame produces a weak
+            # false positive; prefer a portrait frame after face-count parity.
+            if not faces or image.width > image.height:
                 orientation_candidates: list[tuple[int, Image.Image, list[dict[str, Any]]]] = []
+                if faces:
+                    orientation_candidates.append((0, image, faces))
                 for clockwise_degrees in (90, 180, 270):
                     rotated = image.rotate(-clockwise_degrees, expand=True)
                     rotated_faces = detector.detect(np.asarray(rotated))
@@ -161,6 +172,7 @@ def process_image(
                         viable,
                         key=lambda candidate: (
                             len(candidate[2]),
+                            int(candidate[1].height >= candidate[1].width),
                             max(face["confidence"] for face in candidate[2]),
                             sum(face["confidence"] for face in candidate[2]),
                         ),
