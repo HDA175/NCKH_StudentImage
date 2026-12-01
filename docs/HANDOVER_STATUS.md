@@ -22,7 +22,7 @@ Ngày kiểm tra: 01/12/2026.
 - `no_face_synthetic.png`: ảnh tổng hợp không có người, chỉ dùng kiểm thử nhánh từ chối 0 khuôn mặt; không phải ảnh dữ liệu nghiên cứu.
 - `sample.png`: bản gần trùng với `demo2.jpg` sau khi xoay; không tính là ảnh demo độc lập.
 
-Do đó hiện có 3 ảnh thực tế không trùng nhau và 1 ảnh synthetic phục vụ kiểm thử, chưa đủ 10 ảnh demo độc lập.
+Do đó hiện có 3 ảnh thực tế không trùng nhau và 1 ảnh synthetic phục vụ kiểm thử. Nếu cho phép ảnh synthetic là một tình huống demo, còn thiếu 6 ảnh độc lập để đủ 10; nếu cả 10 ảnh demo đều phải là ảnh thực tế thì còn thiếu 7 ảnh thực tế khác nhau.
 
 ## Các phần chưa thể hoàn tất nếu không có đầu vào của nhóm
 
@@ -30,7 +30,7 @@ Do đó hiện có 3 ảnh thực tế không trùng nhau và 1 ảnh synthetic 
 2. Nhãn dữ liệu: `data/labels.csv` hiện là file khung. Không thể tự suy đoán nhãn chuẩn; người gán nhãn phải xác nhận `face_count`, `label` và split.
 3. F1-score thực nghiệm: chưa thể tính vì chưa có tập kiểm thử và nhãn chuẩn. 95% là mục tiêu, không phải kết quả.
 4. Đủ 10 ảnh demo: còn thiếu ảnh khác nhau do thư mục hiện chỉ có 3 ảnh thực tế độc lập và 1 ảnh synthetic.
-5. Đẩy GitHub: Git đã được cài và repository local có thể khởi tạo/commit. Chưa thể tạo/push repository từ tài khoản vì kết nối GitHub chưa được xác nhận; cần chọn repository riêng tư khi có ảnh chân dung/ảnh nhóm.
+5. Đẩy GitHub: Git đã được cài; repository local đã khởi tạo trên nhánh `main` và có commit `6fd9efc`. Chưa thể tạo/push repository từ tài khoản vì kết nối GitHub chưa được xác nhận; cần chọn repository riêng tư khi có ảnh chân dung/ảnh nhóm.
 
 ## Lưu ý dữ liệu và quyền riêng tư
 

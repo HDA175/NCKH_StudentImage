@@ -8,6 +8,7 @@ outputs/*
 !outputs/.gitkeep
 data/samples/*
 !data/samples/.gitkeep
+!data/samples/README.md
 data/demo/*
 !data/demo/.gitkeep
 !data/demo/demo_manifest.csv

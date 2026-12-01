@@ -80,6 +80,8 @@ Với ảnh thẻ, `face_count` là số khuôn mặt do người gán nhãn ki�
 
 Chạy `py .\scripts\create_labels_template.py` để tự tạo các dòng nhãn trống tương ứng với ảnh đã đặt trong `data/samples/`; script không tự đoán `face_count` hoặc `label`.
 
+Sau khi bổ sung ảnh và nhãn, chạy `py .\scripts\audit_dataset.py` để kiểm tra số lượng ảnh, ảnh trùng, định dạng thực tế, thiếu nhãn và tính nhất quán giữa `face_count` với `label` trước khi đánh giá F1.
+
 Ảnh `no_face_synthetic.png` trong `data/demo/` là ảnh cảnh trường học tổng hợp, chỉ dùng kiểm thử nhánh không có khuôn mặt; không tính vào bộ 300 ảnh nghiên cứu hoặc dùng tính F1. `demo_manifest.csv` liệt kê các tình huống demo; `sample.png` được đánh dấu trùng với `demo2.jpg` và bị loại khỏi gallery.
 
 Tạo gallery ảnh đầu vào/đầu ra có đánh dấu vị trí khuôn mặt và bảng thông số:
