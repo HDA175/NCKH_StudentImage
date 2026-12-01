@@ -19,10 +19,11 @@ Ngày kiểm tra: 01/12/2026.
 - `demo1.png`: ảnh thẻ dọc, YuNet phát hiện 1 khuôn mặt.
 - `demo2.jpg`: ảnh thẻ bị xoay ngang, hệ thống tự hiệu chỉnh 270° và phát hiện 1 khuôn mặt.
 - `evidence.jpg`: ảnh minh chứng hoạt động nhóm, giữ tỷ lệ và resize cạnh dài về tối đa 1280 px.
+- `evidence.jpg` khi cố ý chọn loại `id_card`: YuNet phát hiện 22 khuôn mặt và từ chối, minh họa nhánh nhiều khuôn mặt.
 - `no_face_synthetic.png`: ảnh tổng hợp không có người, chỉ dùng kiểm thử nhánh từ chối 0 khuôn mặt; không phải ảnh dữ liệu nghiên cứu.
 - `sample.png`: bản gần trùng với `demo2.jpg` sau khi xoay; không tính là ảnh demo độc lập.
 
-Do đó hiện có 3 ảnh thực tế không trùng nhau và 1 ảnh synthetic phục vụ kiểm thử. Nếu cho phép ảnh synthetic là một tình huống demo, còn thiếu 6 ảnh độc lập để đủ 10; nếu cả 10 ảnh demo đều phải là ảnh thực tế thì còn thiếu 7 ảnh thực tế khác nhau.
+Do đó hiện có 3 ảnh thực tế không trùng nhau và 1 ảnh synthetic phục vụ kiểm thử (gallery thể hiện 5 tình huống do ảnh nhóm được chạy ở hai loại luồng). Nếu cho phép ảnh synthetic là một tình huống demo, còn thiếu 6 ảnh độc lập để đủ 10; nếu cả 10 ảnh demo đều phải là ảnh thực tế thì còn thiếu 7 ảnh thực tế khác nhau.
 
 ## Các phần chưa thể hoàn tất nếu không có đầu vào của nhóm
 

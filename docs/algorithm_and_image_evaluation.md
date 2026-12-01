@@ -69,6 +69,7 @@ Lưu ý: các chỉ số này đo khả năng phân loại điều kiện “đ�
 - Smoke-test ảnh kỹ thuật có một khuôn mặt: YuNet phát hiện 1 khuôn mặt; pipeline tạo ảnh 600×800 pixel với dung lượng 103.318 bytes.
 - Smoke-test ảnh mẫu nhiều người từ thư mục ví dụ của OpenCV: YuNet phát hiện 58 khuôn mặt; pipeline từ chối ảnh thẻ theo điều kiện không đúng một khuôn mặt.
 - Kiểm thử ảnh demo bị xoay ngang nhưng không có EXIF: lần phát hiện đầu tiên không thấy mặt; sau khi thử các hướng xoay, hệ thống tự hiệu chỉnh 270°, phát hiện 1 khuôn mặt và chuẩn hóa thành ảnh 600×800 pixel.
+- Ảnh minh chứng nhóm hiện có, khi cố ý đưa vào nhánh `id_card`, được YuNet phát hiện 22 khuôn mặt và bị từ chối; cùng ảnh này khi chọn `evidence` được xử lý theo nhánh minh chứng.
 - Kiểm thử ảnh cảnh trường học tổng hợp không có người: YuNet không phát hiện khuôn mặt và pipeline từ chối ảnh thẻ. Ảnh tổng hợp này chỉ phục vụ kiểm thử, không thuộc bộ dữ liệu nghiên cứu.
 
 Các smoke-test trên chỉ xác nhận luồng phần mềm hoạt động. Chúng không thay thế đánh giá trên bộ dữ liệu nghiên cứu của nhóm.

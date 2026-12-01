@@ -1,5 +1,6 @@
 ﻿filename,image_type,scenario,success,code,face_count,orientation_correction_degrees,original_width,original_height,original_size_bytes,output_width,output_height,output_size_bytes,reduction_percent,processing_ms,synthetic
-demo1.png,id_card,upright_single_face,True,OK,1,0,586,782,408010,600,800,53605,86.86,100.42,false
-demo2.jpg,id_card,rotated_single_face,True,OK,1,270,535,717,52967,600,800,59903,-13.09,142.95,false
-evidence.jpg,evidence,group_activity,True,OK,,0,944,2046,262098,591,1280,161642,38.33,58.98,false
-no_face_synthetic.png,id_card,synthetic_no_face,False,FACE_COUNT_INVALID,0,0,1000,1200,13632,,,,,405.56,true
+demo1.png,id_card,upright_single_face,True,OK,1,0,586,782,408010,600,800,53605,86.86,96.89,false
+demo2.jpg,id_card,rotated_single_face,True,OK,1,270,535,717,52967,600,800,59903,-13.09,150.06,false
+evidence.jpg,evidence,group_activity,True,OK,,0,944,2046,262098,591,1280,161642,38.33,59.1,false
+evidence.jpg,id_card,multiple_faces_rejected,False,FACE_COUNT_INVALID,22,0,944,2046,262098,,,,,143.25,false
+no_face_synthetic.png,id_card,synthetic_no_face,False,FACE_COUNT_INVALID,0,0,1000,1200,13632,,,,,352.9,true

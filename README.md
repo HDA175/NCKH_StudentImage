@@ -82,7 +82,7 @@ Chạy `py .\scripts\create_labels_template.py` để tự tạo các dòng nhã
 
 Sau khi bổ sung ảnh và nhãn, chạy `py .\scripts\audit_dataset.py` để kiểm tra số lượng ảnh, ảnh trùng, định dạng thực tế, thiếu nhãn và tính nhất quán giữa `face_count` với `label` trước khi đánh giá F1.
 
-Ảnh `no_face_synthetic.png` trong `data/demo/` là ảnh cảnh trường học tổng hợp, chỉ dùng kiểm thử nhánh không có khuôn mặt; không tính vào bộ 300 ảnh nghiên cứu hoặc dùng tính F1. `demo_manifest.csv` liệt kê các tình huống demo; `sample.png` được đánh dấu trùng với `demo2.jpg` và bị loại khỏi gallery.
+Ảnh `no_face_synthetic.png` trong `data/demo/` là ảnh cảnh trường học tổng hợp, chỉ dùng kiểm thử nhánh không có khuôn mặt; không tính vào bộ 300 ảnh nghiên cứu hoặc dùng tính F1. `demo_manifest.csv` liệt kê các tình huống demo; `sample.png` được đánh dấu trùng với `demo2.jpg` và bị loại khỏi gallery. Ảnh `evidence.jpg` được chạy ở hai luồng: `evidence` để chuẩn hóa ảnh minh chứng và `id_card` để minh họa từ chối ảnh có 22 khuôn mặt.
 
 Tạo gallery ảnh đầu vào/đầu ra có đánh dấu vị trí khuôn mặt và bảng thông số:
 
