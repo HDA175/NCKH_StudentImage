@@ -27,7 +27,7 @@ Audit: 20/20 ảnh, không có lỗi cấu trúc, không thiếu nhãn và khôn
 
 Kết quả xử lý từng ảnh được trình bày trong 5 trang gallery và `sample_dataset_summary.csv`. Có một ảnh chân dung khó mà YuNet không phát hiện được; đây là ghi chú kỹ thuật để nhóm nhìn thấy giới hạn khi demo, không phải chỉ số benchmark.
 
-Kiểm thử code: **12 test passed** sau lần cập nhật cuối. Gallery vẽ bounding box trên ảnh thu nhỏ sau khi resize để khung YuNet vẫn nhìn thấy.
+Kiểm thử code: **14 test passed** sau khi bổ sung kiểm tra ít nhất một khuôn mặt cho ảnh minh chứng. Gallery vẽ bounding box trên ảnh thu nhỏ sau khi resize để khung YuNet vẫn nhìn thấy.
 
 ## 4. Gói bàn giao cho các thành viên
 

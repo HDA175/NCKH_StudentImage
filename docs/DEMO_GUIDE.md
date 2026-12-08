@@ -83,11 +83,12 @@ py -m pytest -q
 
 ### Tab 1 — xử lý ảnh đơn lẻ
 
-1. Chọn `Ảnh thẻ sinh viên (id_card)`.
+1. Chọn `Ảnh thẻ sinh viên (id_card)`; giao diện sẽ nhắc nếu tiền tố tên tệp `idcard_...` không khớp loại đang chọn.
 2. Upload `data/samples/idcard_01.jpg` và bấm `Thực hiện chuẩn hóa`.
 3. Chỉ vào ảnh gốc/kết quả, số mặt, kích thước 600×800, JPEG dưới 200 KB, thời gian xử lý và đường dẫn raw/normalized trên MinIO.
 4. Upload `data/samples/idcard_negative_group.jpg`. Kết quả mong đợi là `FACE_COUNT_INVALID`; ảnh thẻ nhiều mặt bị từ chối và không có ảnh normalized.
-5. Chuyển sang `Ảnh minh chứng hoạt động (evidence)`, upload `data/samples/evidence_01.jpg`. Chỉ ra ảnh giữ tỷ lệ và cạnh dài không quá 1280 px, không cần chạy kiểm tra khuôn mặt.
+5. Chuyển sang `Ảnh minh chứng hoạt động (evidence)`, upload `data/samples/evidence_01.jpg`. Chỉ ra YuNet phát hiện ít nhất một người (có thể nhiều người), ảnh giữ tỷ lệ và cạnh dài không quá 1280 px, không crop theo khuôn mặt.
+6. Thử upload `data/demo/no_face_synthetic.png` ở chế độ evidence. Kết quả mong đợi là `FACE_NOT_FOUND`, không tạo ảnh chuẩn hóa.
 
 ### Tab 2 — batch và benchmark
 

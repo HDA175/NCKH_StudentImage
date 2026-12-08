@@ -8,6 +8,16 @@ API_BASE = "http://localhost:8000"
 SAMPLES_DIR = Path(__file__).resolve().parents[1] / "data" / "samples"
 REPORTS_DIR = Path(__file__).resolve().parents[1] / "reports_and_charts"
 
+
+def infer_type_from_filename(filename: str) -> str | None:
+    """Use familiar sample prefixes as a guard against selecting the wrong mode."""
+    stem = Path(filename).stem.lower().replace("-", "_")
+    if stem.startswith(("idcard", "id_card", "student_id")):
+        return "id_card"
+    if stem.startswith(("evidence", "minhchung", "minh_chung")):
+        return "evidence"
+    return None
+
 st.set_page_config(
     page_title="Hệ thống Chuẩn hóa Ảnh Sinh viên (Serverless)",
     layout="wide",
@@ -22,9 +32,9 @@ with st.sidebar:
         health = requests.get(f"{API_BASE}/api/v1/health", timeout=5).json()
         st.success("FastAPI Backend: Hoạt động")
         if health.get("minio") == "ok":
-            st.success("MinIO Storage: Hoạt động")
+            st.success("S3 Storage (RustFS/MinIO): Hoạt động")
         else:
-            st.error(f"MinIO Storage: {health.get('minio')}")
+            st.error(f"S3 Storage: {health.get('minio')}")
         if health.get("sql_server") == "ok":
             st.success("SQL Server: Hoạt động")
         else:
@@ -39,15 +49,15 @@ with st.sidebar:
         "**Quy chuẩn đầu ra:**\n"
         "- Định dạng: `JPEG` (< 200 KB)\n"
         "- Ảnh thẻ: `600×800` (tỷ lệ 3:4), đúng 1 khuôn mặt\n"
-        "- Minh chứng: Cạnh dài tối đa `1280 px`"
+        "- Minh chứng: ít nhất 1 khuôn mặt (có thể nhiều người), cạnh dài tối đa `1280 px`"
     )
 
-st.title("Hệ thống Chuẩn hóa Ảnh Sinh viên (MinIO + YuNet + SQL Server)")
+st.title("Hệ thống Chuẩn hóa Ảnh Sinh viên (S3 Storage + YuNet + SQL Server)")
 
 tab1, tab2, tab3 = st.tabs([
     "1. Chuẩn hóa Ảnh Đơn lẻ",
     "2. Xử lý Hàng loạt & Bộ mẫu Demo",
-    "3. Lịch sử MinIO & Thống kê SQL Server",
+    "3. Lịch sử lưu trữ & Thống kê SQL Server",
 ])
 
 # ==============================================================================
@@ -65,6 +75,7 @@ with tab1:
             key="single_mode",
         )
         single_type = "id_card" if "id_card" in single_label else "evidence"
+        st.caption(f"Chế độ đang chọn: `{single_type}`")
 
     with c_file:
         single_file = st.file_uploader(
@@ -75,6 +86,7 @@ with tab1:
 
     if single_file is not None:
         raw_bytes = single_file.getvalue()
+        filename_type_hint = infer_type_from_filename(single_file.name)
         col_left, col_right, col_detail = st.columns([1, 1, 1.1])
 
         with col_left:
@@ -82,52 +94,60 @@ with tab1:
             st.image(raw_bytes, use_container_width=True)
             st.caption(f"Tên tệp: `{single_file.name}` | Gốc: `{len(raw_bytes):,} bytes`")
 
-        if st.button("Thực hiện chuẩn hóa", type="primary", key="btn_single"):
-            with st.spinner("Đang lưu lên MinIO và xử lý qua YuNet..."):
-                resp = requests.post(
-                    f"{API_BASE}/api/v1/normalize",
-                    files={"file": (single_file.name, raw_bytes, single_file.type or "image/jpeg")},
-                    data={"image_type": single_type},
-                    timeout=30,
-                )
+        if filename_type_hint and filename_type_hint != single_type:
+            expected_label = "Ảnh thẻ sinh viên (id_card)" if filename_type_hint == "id_card" else "Ảnh minh chứng hoạt động (evidence)"
+            st.error(
+                f"Tên tệp `{single_file.name}` cho biết đây là {filename_type_hint}, "
+                f"nhưng bạn đang chọn `{single_type}`. Hãy đổi chế độ sang **{expected_label}** trước khi xử lý."
+            )
 
-            if resp.status_code != 200:
-                st.error(f"Lỗi API ({resp.status_code}): {resp.text}")
-            else:
-                data = resp.json()
-                with col_right:
-                    st.subheader("Kết quả chuẩn hóa")
-                    if data["success"] and data.get("preview_base64"):
-                        norm_bytes = base64.b64decode(data["preview_base64"])
-                        st.image(norm_bytes, use_container_width=True)
-                        st.download_button(
-                            "Tải ảnh chuẩn hóa (.jpg)",
-                            data=norm_bytes,
-                            file_name=f"norm_{Path(single_file.name).stem}.jpg",
-                            mime="image/jpeg",
-                        )
-                    else:
-                        st.error(f"Từ chối ({data['code']}): {data['message']}")
-
-                with col_detail:
-                    st.subheader("Thông số kỹ thuật")
-                    if data["success"]:
-                        st.success(f"Job #{data['job_id']} — {data['message']}")
-                    else:
-                        st.warning(f"Job #{data['job_id']} — {data['code']}")
-
-                    st.write(f"- **Độ trễ xử lý:** `{data['processing_ms']} ms`")
-                    st.write(f"- **Kích thước:** `{data['source_resolution']}` → `{data['output_resolution']}`")
-                    st.write(f"- **Dung lượng:** `{data['original_size_bytes']:,}` → `{data['output_size_bytes'] or 0:,} bytes`")
-                    st.write(f"- **Chất lượng JPEG:** `{data['jpeg_quality']}` | **Xoay bù:** `{data['orientation_correction_degrees']}°`")
-                    if data["face_count"] is not None:
-                        st.write(f"- **Số khuôn mặt phát hiện:** `{data['face_count']}`")
-                    st.code(
-                        f"Raw:  {data['raw_bucket_path']}\nNorm: {data['normalized_bucket_path']}",
-                        language="text",
+        if filename_type_hint == single_type or filename_type_hint is None:
+            if st.button("Thực hiện chuẩn hóa", type="primary", key="btn_single"):
+                with st.spinner("Đang lưu lên RustFS và xử lý qua YuNet..."):
+                    resp = requests.post(
+                        f"{API_BASE}/api/v1/normalize",
+                        files={"file": (single_file.name, raw_bytes, single_file.type or "image/jpeg")},
+                        data={"image_type": single_type},
+                        timeout=60,
                     )
-                    with st.expander("Chi tiết JSON trả về"):
-                        st.json({k: v for k, v in data.items() if k != "preview_base64"})
+
+                if resp.status_code != 200:
+                    st.error(f"Lỗi API ({resp.status_code}): {resp.text}")
+                else:
+                    data = resp.json()
+                    with col_right:
+                        st.subheader("Kết quả chuẩn hóa")
+                        if data["success"] and data.get("preview_base64"):
+                            norm_bytes = base64.b64decode(data["preview_base64"])
+                            st.image(norm_bytes, use_container_width=True)
+                            st.download_button(
+                                "Tải ảnh chuẩn hóa (.jpg)",
+                                data=norm_bytes,
+                                file_name=f"norm_{Path(single_file.name).stem}.jpg",
+                                mime="image/jpeg",
+                            )
+                        else:
+                            st.error(f"Từ chối ({data['code']}): {data['message']}")
+
+                    with col_detail:
+                        st.subheader("Thông số kỹ thuật")
+                        if data["success"]:
+                            st.success(f"Job #{data['job_id']} — {data['message']}")
+                        else:
+                            st.warning(f"Job #{data['job_id']} — {data['code']}")
+
+                        st.write(f"- **Độ trễ xử lý:** `{data['processing_ms']} ms`")
+                        st.write(f"- **Kích thước:** `{data['source_resolution']}` → `{data['output_resolution']}`")
+                        st.write(f"- **Dung lượng:** `{data['original_size_bytes']:,}` → `{data['output_size_bytes'] or 0:,} bytes`")
+                        st.write(f"- **Chất lượng JPEG:** `{data['jpeg_quality']}` | **Xoay bù:** `{data['orientation_correction_degrees']}°`")
+                        if data["face_count"] is not None:
+                            st.write(f"- **Số khuôn mặt phát hiện:** `{data['face_count']}`")
+                        st.code(
+                            f"Raw:  {data['raw_bucket_path']}\nNorm: {data['normalized_bucket_path']}",
+                            language="text",
+                        )
+                        with st.expander("Chi tiết JSON trả về"):
+                            st.json({k: v for k, v in data.items() if k != "preview_base64"})
 
 # ==============================================================================
 # TAB 2: XỬ LÝ HÀNG LOẠT & BỘ MẪU DEMO
@@ -199,8 +219,20 @@ with tab2:
             key="batch_uploader",
         )
         if multi_files:
-            for f in multi_files:
-                batch_items.append((f.name, f.getvalue(), b_type))
+            mismatched_files = [
+                (f.name, infer_type_from_filename(f.name))
+                for f in multi_files
+                if infer_type_from_filename(f.name) not in (None, b_type)
+            ]
+            if mismatched_files:
+                details = ", ".join(f"{name} (gợi ý {hint})" for name, hint in mismatched_files)
+                st.error(
+                    f"Có tệp không khớp loại ảnh đang chọn ({b_type}): {details}. "
+                    "Hãy tách riêng lô ảnh hoặc chọn lại loại ảnh trước khi chạy."
+                )
+            else:
+                for f in multi_files:
+                    batch_items.append((f.name, f.getvalue(), b_type))
     else:
         sample_files = sorted(
             [p for p in SAMPLES_DIR.glob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"}]

@@ -4,7 +4,7 @@
 
 ## 1. Mục tiêu của mô-đun
 
-Mô-đun `image_core` tiếp nhận dữ liệu ảnh dưới dạng bytes và loại ảnh do phía gọi chỉ định. Hệ thống kiểm tra tính hợp lệ của tệp, áp dụng thông tin hướng xoay EXIF, sau đó chuẩn hóa theo loại ảnh. Ảnh thẻ được kiểm tra điều kiện có đúng một khuôn mặt trước khi crop theo tỷ lệ 3:4. Ảnh minh chứng được giữ nguyên tỷ lệ khung hình và giới hạn cạnh dài tối đa 1280 pixel. Ảnh đầu ra được mã hóa JPEG và nén xuống dưới 200.000 bytes.
+Mô-đun `image_core` tiếp nhận dữ liệu ảnh dưới dạng bytes và loại ảnh do phía gọi chỉ định. Hệ thống kiểm tra tính hợp lệ của tệp, áp dụng thông tin hướng xoay EXIF, sau đó chuẩn hóa theo loại ảnh. Ảnh thẻ được kiểm tra điều kiện có đúng một khuôn mặt trước khi crop theo tỷ lệ 3:4. Ảnh minh chứng phải có ít nhất một khuôn mặt (có thể có nhiều người), được giữ nguyên tỷ lệ khung hình và giới hạn cạnh dài tối đa 1280 pixel. Ảnh đầu ra được mã hóa JPEG và nén xuống dưới 200.000 bytes.
 
 ## 2. Luồng xử lý tổng quát
 
@@ -24,7 +24,7 @@ Quy tắc này nhằm mô phỏng bước kiểm tra ảnh thẻ sinh viên tron
 
 ## 4. Chuẩn hóa ảnh minh chứng
 
-Với `image_type = evidence`, hệ thống không yêu cầu ảnh phải có khuôn mặt. Ảnh được giữ nguyên tỷ lệ chiều rộng/chiều cao. Nếu cạnh dài vượt quá 1280 pixel, ảnh được thu nhỏ sao cho cạnh dài bằng tối đa 1280 pixel; ảnh nhỏ hơn giới hạn không bị phóng to.
+Với `image_type = evidence`, hệ thống yêu cầu YuNet phát hiện ít nhất một khuôn mặt; cho phép nhiều khuôn mặt vì ảnh minh chứng hoạt động có thể là ảnh nhóm. Nhánh này dùng ngưỡng confidence 0,50 (thấp hơn ngưỡng 0,70 của ảnh thẻ) để tăng khả năng nhận diện người ở xa. Nếu không phát hiện khuôn mặt, hệ thống trả `FACE_NOT_FOUND` và không tạo ảnh chuẩn hóa. Khi hợp lệ, ảnh được giữ nguyên tỷ lệ chiều rộng/chiều cao. Nếu cạnh dài vượt quá 1280 pixel, ảnh được thu nhỏ sao cho cạnh dài bằng tối đa 1280 pixel; ảnh nhỏ hơn giới hạn không bị phóng to. Nhánh evidence không crop theo bounding box khuôn mặt.
 
 ## 5. Nén và định dạng đầu ra
 
@@ -65,12 +65,13 @@ Lưu ý: các chỉ số này đo khả năng phân loại điều kiện “đ�
 
 ## 8. Kết quả kiểm thử mã nguồn hiện tại
 
-- Kiểm thử tự động: **12 test passed** trên môi trường Python 3.14.7, Pillow 12.2.0, NumPy 2.4.4 và OpenCV-contrib 4.13.0.92.
+- Kiểm thử tự động: **14 test passed** sau khi bổ sung kiểm tra khuôn mặt tối thiểu cho ảnh minh chứng.
 - Smoke-test ảnh kỹ thuật có một khuôn mặt: YuNet phát hiện 1 khuôn mặt; pipeline tạo ảnh 600×800 pixel với dung lượng 103.318 bytes.
 - Smoke-test ảnh mẫu nhiều người từ thư mục ví dụ của OpenCV: YuNet phát hiện 58 khuôn mặt; pipeline từ chối ảnh thẻ theo điều kiện không đúng một khuôn mặt.
 - Kiểm thử ảnh demo bị xoay ngang nhưng không có EXIF: lần phát hiện đầu tiên không thấy mặt; sau khi thử các hướng xoay, hệ thống tự hiệu chỉnh 270°, phát hiện 1 khuôn mặt và chuẩn hóa thành ảnh 600×800 pixel.
 - Trong 20 ảnh stock dùng để trình diễn pipeline, hai ảnh nhóm được đưa vào nhánh `id_card`; YuNet lần lượt phát hiện 4 và 3 khuôn mặt và từ chối cả hai. Mười ảnh đơn là tình huống thử crop ảnh thẻ; tám ảnh còn lại được xử lý qua nhánh `evidence`. Đây là các lần chạy minh họa chức năng, không phải phép đo hiệu năng mô hình.
 - Kiểm thử ảnh cảnh trường học tổng hợp không có người: YuNet không phát hiện khuôn mặt và pipeline từ chối ảnh thẻ. Ảnh tổng hợp này chỉ phục vụ kiểm thử, không thuộc bộ dữ liệu nghiên cứu.
+- Kiểm thử ảnh không có người trong nhánh evidence: hệ thống trả `FACE_NOT_FOUND`, không tạo ảnh đầu ra. Ảnh minh chứng nhóm có nhiều khuôn mặt vẫn được chấp nhận nếu YuNet phát hiện ít nhất một khuôn mặt.
 
 Các smoke-test trên chỉ xác nhận luồng phần mềm hoạt động. Chúng không thay thế đánh giá trên bộ dữ liệu nghiên cứu của nhóm.
 

@@ -11,15 +11,21 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageOps
 
-from .config import EVIDENCE_MAX_EDGE, ID_PHOTO_SIZE, MAX_OUTPUT_BYTES, MODEL_PATH
+from .config import (
+    EVIDENCE_FACE_SCORE_THRESHOLD,
+    EVIDENCE_MAX_EDGE,
+    ID_PHOTO_SIZE,
+    MAX_OUTPUT_BYTES,
+    MODEL_PATH,
+)
 from .face_detector import FaceModelError, YuNetFaceDetector
 from .validator import ImageValidationError, validate_image_bytes
 
 
-@lru_cache(maxsize=2)
-def _get_detector(model_path: str) -> YuNetFaceDetector:
+@lru_cache(maxsize=4)
+def _get_detector(model_path: str, score_threshold: float = 0.70) -> YuNetFaceDetector:
     """Reuse YuNet model sessions when a worker handles multiple images."""
-    return YuNetFaceDetector(model_path)
+    return YuNetFaceDetector(model_path, score_threshold=score_threshold)
 
 
 def _face_centered_3x4_crop(image: Image.Image, face: dict[str, Any]) -> Image.Image:
@@ -149,11 +155,13 @@ def process_image(
     faces: list[dict[str, Any]] = []
     orientation_correction_degrees = 0
 
-    if normalized_type == "id_card":
-        try:
-            detector_path = str(Path(model_path or MODEL_PATH).resolve())
-            detector = _get_detector(detector_path)
-            faces = detector.detect(np.asarray(image))
+    try:
+        detector_path = str(Path(model_path or MODEL_PATH).resolve())
+        score_threshold = 0.70 if normalized_type == "id_card" else EVIDENCE_FACE_SCORE_THRESHOLD
+        detector = _get_detector(detector_path, score_threshold)
+        faces = detector.detect(np.asarray(image))
+
+        if normalized_type == "id_card":
             # Landscape ID-card uploads are often portraits whose pixels were
             # rotated while the EXIF tag was lost. Compare right-angle
             # orientations even when the landscape frame produces a weak
@@ -177,14 +185,15 @@ def process_image(
                             sum(face["confidence"] for face in candidate[2]),
                         ),
                     )
-        except FaceModelError as exc:
-            return _failure(
-                "FACE_MODEL_UNAVAILABLE",
-                str(exc),
-                started,
-                original_size_bytes=len(image_bytes),
-            )
+    except FaceModelError as exc:
+        return _failure(
+            "FACE_MODEL_UNAVAILABLE",
+            str(exc),
+            started,
+            original_size_bytes=len(image_bytes),
+        )
 
+    if normalized_type == "id_card":
         if len(faces) != 1:
             return _failure(
                 "FACE_COUNT_INVALID",
@@ -200,6 +209,19 @@ def process_image(
             ID_PHOTO_SIZE, Image.Resampling.LANCZOS
         )
     else:
+        # An activity/evidence image may contain one or many people, but a
+        # person-free illustration, blank image or scenery photo is not valid
+        # evidence of a student activity. Use a lower score threshold because
+        # participants may be farther from the camera than in an ID portrait.
+        if not faces:
+            return _failure(
+                "FACE_NOT_FOUND",
+                "Ảnh minh chứng phải có ít nhất 1 khuôn mặt; hệ thống không phát hiện khuôn mặt nào.",
+                started,
+                face_count=0,
+                faces=[],
+                original_size_bytes=len(image_bytes),
+            )
         image = _resize_evidence(image)
 
     try:
@@ -209,7 +231,7 @@ def process_image(
             "COMPRESSION_FAILED",
             str(exc),
             started,
-            face_count=len(faces) if normalized_type == "id_card" else None,
+            face_count=len(faces),
             faces=faces,
             original_size_bytes=len(image_bytes),
         )
@@ -226,7 +248,7 @@ def process_image(
         "height": output_height,
         "size_bytes": output_size,
         "original_size_bytes": len(image_bytes),
-        "face_count": len(faces) if normalized_type == "id_card" else None,
+        "face_count": len(faces),
         "faces": faces,
         "orientation_correction_degrees": orientation_correction_degrees,
         "image_type": normalized_type,

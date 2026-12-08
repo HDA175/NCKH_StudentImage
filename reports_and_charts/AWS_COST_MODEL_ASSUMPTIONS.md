@@ -2,7 +2,7 @@
 
 ## Phạm vi và cảnh báo
 
-Đây là **ước tính kịch bản**, không phải hóa đơn AWS và không phải benchmark cloud. Hai CSV benchmark Serverless/Container do Tài bàn giao chưa có trong hai thư mục dự án được kiểm tra. Độ trễ Lambda được thay bằng mean `processing_ms` đo local (551.399 ms); hiệu năng Lambda thực tế có thể khác đáng kể do cold start, cấu hình CPU, I/O và runtime. Mô hình Container giả định một ECS Fargate task luôn chạy cả tháng; fixed cost được phân bổ cho đúng 1.000 ảnh trong tháng.
+Đây là **ước tính kịch bản**, không phải hóa đơn AWS và không phải benchmark cloud. Hai CSV benchmark Serverless/Container do Tài bàn giao chưa có trong hai thư mục dự án được kiểm tra. Độ trễ Lambda được thay bằng mean `processing_ms` đo local (689.210 ms); hiệu năng Lambda thực tế có thể khác đáng kể do cold start, cấu hình CPU, I/O và runtime. Mô hình Container giả định một ECS Fargate task luôn chạy cả tháng; fixed cost được phân bổ cho đúng 1.000 ảnh trong tháng.
 
 ## Giả định chính
 
@@ -17,8 +17,8 @@
 
 | Hạng mục | Lambda Serverless | Fargate Container |
 |---|---:|---:|
-| Compute + request / Fargate compute | $0.009392 | $11.245650 |
+| Compute + request / Fargate compute | $0.011689 | $11.245650 |
 | S3 request + storage dùng chung | $0.064659 | $0.064659 |
-| **Tổng / 1.000 ảnh** | **$0.074050** | **$11.310309** |
+| **Tổng / 1.000 ảnh** | **$0.076348** | **$11.310309** |
 
 Lưu ý: Fargate total là trường hợp 1 task 0.25 vCPU/0.5 GB giữ luôn trong 730 giờ và chỉ xử lý 1.000 ảnh trong tháng. Nếu task chỉ bật theo thời gian batch, phải thay 730 giờ bằng thời gian Task thực tế. Mô hình hiện tại chưa tính phí ECR image pull, CloudWatch Logs hoặc tải dữ liệu ra Internet.

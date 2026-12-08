@@ -3,7 +3,7 @@ AWS Region,Asia Pacific (Singapore) ap-southeast-1,Asia Pacific (Singapore) ap-s
 Lambda architecture,"Linux x86, 1 GB memory, one invocation per uploaded image",1,GB,https://aws.amazon.com/lambda/pricing/
 Lambda compute price,"On-demand list price, x86",1.667e-05,USD/GB-second,https://cloudcostcalc.vercel.app/regions/ap-southeast-1
 Lambda request price,On-demand request price,0.2,USD/1M requests,https://cloudcostcalc.vercel.app/regions/ap-southeast-1
-Lambda execution duration,"Mean from local pilot (proxy only, not measured on Lambda)",551.3986666666667,ms/image,reports_and_charts/local_pipeline_pilot_summary.csv
+Lambda execution duration,"Mean from local pilot (proxy only, not measured on Lambda)",689.2095,ms/image,reports_and_charts/local_pipeline_pilot_summary.csv
 Fargate size,"Linux x86, 0.25 vCPU and 0.5 GB RAM",0.25 vCPU / 0.5 GB,task,https://aws.amazon.com/fargate/pricing/
 Fargate vCPU rate,Asia Pacific Singapore on-demand,0.05056,USD/vCPU-hour,https://instances.usage.ai/fargate?region=ap-southeast-1
 Fargate memory rate,Asia Pacific Singapore on-demand,0.00553,USD/GB-hour,https://instances.usage.ai/fargate?region=ap-southeast-1

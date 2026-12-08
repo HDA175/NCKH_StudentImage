@@ -21,7 +21,7 @@ class YuNetFaceDetector:
         if not self.model_path.is_file():
             raise FaceModelError(
                 f"Không tìm thấy model YuNet: {self.model_path}. "
-                "Hãy chạy scripts\\download_yunet_model.ps1 trước khi xử lý ảnh thẻ."
+                "Hãy chạy scripts\\download_yunet_model.ps1 trước khi xử lý ảnh thẻ hoặc ảnh minh chứng."
             )
         if not hasattr(cv2, "FaceDetectorYN_create"):
             raise FaceModelError(

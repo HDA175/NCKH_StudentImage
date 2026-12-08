@@ -48,7 +48,7 @@ else:
     print(result["code"], result["message"])
 ```
 
-`image_type` nhận `id_card`/`anh_the` hoặc `evidence`/`minh_chung`. Ảnh thẻ cần model YuNet trong `models/`; model ONNX đã được đặt trong dự án và có thể tải lại bằng script ở trên. Ảnh minh chứng không bắt buộc chạy nhận diện khuôn mặt.
+`image_type` nhận `id_card`/`anh_the` hoặc `evidence`/`minh_chung`. Cả hai nhánh đều dùng YuNet: ảnh thẻ phải có đúng một khuôn mặt; ảnh minh chứng phải có ít nhất một khuôn mặt và cho phép nhiều người. Nhánh minh chứng dùng ngưỡng confidence 0,50 để tăng khả năng nhận diện người ở xa; ảnh vẫn giữ nguyên tỷ lệ và không crop theo khuôn mặt.
 
 Kết quả là dictionary thống nhất: `success`, `code`, `message`, `image_bytes`, `format`, `width`, `height`, `size_bytes`, `original_size_bytes`, `face_count`, `faces` và `processing_ms`.
 
@@ -58,7 +58,7 @@ Kết quả là dictionary thống nhất: `success`, `code`, `message`, `image_
 - Chỉ chấp nhận ảnh JPEG/JPG và PNG; ảnh đầu ra được chuẩn hóa thành JPEG.
 - Áp dụng hướng xoay EXIF trước khi crop/resize.
 - Ảnh thẻ: chỉ tiếp tục nếu YuNet phát hiện đúng một khuôn mặt; crop 3:4 theo khuôn mặt và resize mục tiêu 600×800. YuNet dùng ngưỡng confidence 0,70, chạy trên ảnh thu nhỏ tối đa 1920px cạnh dài để giảm độ trễ; bounding box được quy đổi về tọa độ ảnh gốc. Phiên model YuNet được cache trong worker để tránh khởi tạo ONNX lặp lại.
-- Ảnh minh chứng: giữ tỷ lệ khung hình và giới hạn cạnh dài tối đa 1280 px.
+- Ảnh minh chứng: YuNet phải phát hiện ít nhất một khuôn mặt (cho phép nhiều người; ngưỡng confidence 0,50); giữ tỷ lệ khung hình và giới hạn cạnh dài tối đa 1280 px, không crop theo mặt.
 - Nén JPEG để dung lượng đầu ra nhỏ hơn 200.000 bytes. Nếu không thể đạt giới hạn với kích thước tối thiểu, hệ thống trả lỗi thay vì báo thành công sai.
 - Ảnh người dùng tải lên không được ghi xuống đĩa tự động bởi mô-đun.
 

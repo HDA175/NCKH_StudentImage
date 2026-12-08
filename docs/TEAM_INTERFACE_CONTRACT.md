@@ -30,7 +30,7 @@ result = process_image(image_bytes, "id_card")
 | `width`, `height` | Kích thước ảnh đầu ra |
 | `size_bytes` | Dung lượng ảnh đầu ra |
 | `original_size_bytes` | Dung lượng ảnh gốc |
-| `face_count` | Số khuôn mặt; `None` khi xử lý nhánh evidence |
+| `face_count` | Số khuôn mặt phát hiện được ở cả hai nhánh; ảnh minh chứng có thể có nhiều khuôn mặt |
 | `faces` | Bounding box và confidence của YuNet |
 | `orientation_correction_degrees` | Góc xoay bổ sung khi ảnh thẻ bị xoay nhưng thiếu EXIF |
 | `processing_ms` | Thời gian xử lý của mô-đun |
@@ -45,6 +45,7 @@ Mô-đun chỉ xử lý bytes và trả bytes; không tự ghi ảnh vào MinIO 
 - `INVALID_IMAGE_TYPE`: giá trị `image_type` không được hỗ trợ.
 - `FACE_MODEL_UNAVAILABLE`: thiếu hoặc không tải được model YuNet.
 - `FACE_COUNT_INVALID`: ảnh thẻ có số khuôn mặt khác 1.
+- `FACE_NOT_FOUND`: ảnh minh chứng không phát hiện được khuôn mặt nào.
 - `COMPRESSION_FAILED`: không thể đưa ảnh xuống giới hạn byte mà vẫn giữ kích thước tối thiểu.
 
 ## 6. Tệp ví dụ

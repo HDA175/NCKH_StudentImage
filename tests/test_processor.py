@@ -32,23 +32,46 @@ def test_validator_rejects_fake_image_bytes():
 
 
 def test_evidence_image_is_resized_and_jpeg_encoded():
-    result = process_image(make_image(), "evidence")
+    image_path = MODEL_PATH.parents[1] / "data" / "samples" / "evidence_01.jpg"
+    result = process_image(image_path.read_bytes(), "evidence")
     assert result["success"] is True
     assert result["format"] == "JPEG"
     assert max(result["width"], result["height"]) <= 1280
     assert result["size_bytes"] < 200_000
     assert result["image_bytes"].startswith(b"\xff\xd8")
+    assert result["face_count"] >= 1
+
+
+def test_evidence_without_a_detected_person_is_rejected():
+    image_path = MODEL_PATH.parents[1] / "data" / "demo" / "no_face_synthetic.png"
+    result = process_image(image_path.read_bytes(), "evidence")
+    assert result["success"] is False
+    assert result["code"] == "FACE_NOT_FOUND"
+    assert result["face_count"] == 0
+    assert result["image_bytes"] is None
+
+
+def test_distant_faces_in_evidence_are_detected_with_evidence_threshold():
+    # This sample's faces are small/distant: the ID-card threshold (0.70)
+    # misses them, while the evidence-specific threshold (0.50) detects them.
+    image_path = MODEL_PATH.parents[1] / "data" / "samples" / "evidence_03.jpg"
+    result = process_image(image_path.read_bytes(), "evidence")
+    assert result["success"] is True
+    assert result["face_count"] >= 1
 
 
 def test_exif_orientation_is_applied_before_processing():
-    image = Image.new("RGB", (300, 600), (10, 30, 50))
+    image_path = MODEL_PATH.parents[1] / "data" / "samples" / "idcard_02.jpg"
+    with Image.open(image_path) as source:
+        image = source.convert("RGB")
+    original_size = image.size
     exif = Image.Exif()
     exif[274] = 6  # Rotate 90 degrees clockwise when displayed.
     buffer = BytesIO()
     image.save(buffer, format="JPEG", exif=exif)
     result = process_image(buffer.getvalue(), "evidence")
     assert result["success"] is True
-    assert (result["source_width"], result["source_height"]) == (600, 300)
+    assert (result["source_width"], result["source_height"]) == (original_size[1], original_size[0])
 
 
 def test_unknown_image_type_returns_structured_error():
@@ -81,7 +104,7 @@ def test_id_card_with_pixels_rotated_but_no_exif_is_auto_corrected(monkeypatch):
                 return []
             return [{"x": 300, "y": 350, "width": 300, "height": 400, "confidence": 0.99}]
 
-    monkeypatch.setattr(processor_module, "_get_detector", lambda _path: OrientationAwareFakeDetector())
+    monkeypatch.setattr(processor_module, "_get_detector", lambda *_args: OrientationAwareFakeDetector())
     result = process_image(make_image("JPEG", size=(1600, 1200)), "id_card")
     assert result["success"] is True
     assert result["face_count"] == 1
