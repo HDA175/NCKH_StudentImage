@@ -123,3 +123,5 @@ Các kết quả local được lưu tại `reports_and_charts/local_pipeline_pi
 
 Giả định và nguồn giá AWS được ghi trong `reports_and_charts/AWS_COST_MODEL_ASSUMPTIONS.md` và `reports_and_charts/aws_cost_assumptions.csv`. Hai file `serverless_benchmark_template.csv` và `container_benchmark_template.csv` mô tả schema để nhận dữ liệu đo thực tế; khi có CSV gốc, cần tính lại so sánh kiến trúc thay vì dùng số liệu local pilot.
 
+Trong Tab 2, khi chọn nhiều ảnh và bấm **Chạy chuẩn hóa và tạo 3 biểu đồ**, ứng dụng sinh biểu đồ động theo đúng lô vừa chạy: (1) thời gian xử lý từng ảnh kèm Mean/Median/P95/P99; (2) throughput tổng lô và theo loại ảnh từ thời gian request quan sát; (3) chi phí AWS ước tính trên 1.000 ảnh, ngoại suy từ thời gian xử lý/request, dung lượng ảnh và tỷ lệ thành công của lô. Kết quả và ba PNG có thể tải xuống ngay trên giao diện; thay đổi danh sách ảnh sẽ làm ẩn biểu đồ cũ cho đến khi chạy lô mới. Biểu đồ chi phí vẫn là ước tính dùng thời gian local làm proxy, không phải số đo AWS thực tế.
+

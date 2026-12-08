@@ -92,11 +92,13 @@ py -m pytest -q
 
 ### Tab 2 — batch và benchmark
 
-1. Chọn `Quét thư mục cục bộ data/samples/`.
-2. Xác nhận app tìm thấy 20 ảnh, bấm `Chạy chuẩn hóa hàng loạt`.
-3. Chỉ vào tổng số ảnh, số đạt, số bị từ chối và độ trễ trung bình. Batch chạy tuần tự qua API; kết quả có thể thay đổi nhẹ theo máy và model.
-4. Giới thiệu ba PNG: latency (Mean/Median/P95/P99), throughput theo 1/2/4 local workers, và ước tính chi phí AWS.
-5. Nói rõ hai biểu đồ đầu là **pilot local trên 20 ảnh demo**, không phải số đo AWS Lambda/ECS. Biểu đồ chi phí là mô hình giả định; Fargate đang giả định task chạy 730 giờ/tháng.
+1. Chọn `Chọn nhiều tệp từ máy tính` hoặc `Quét thư mục cục bộ data/samples/`.
+2. Với upload thủ công, tên `idcard_...`/`evidence_...` được tự phân loại; file tên không rõ dùng loại mặc định đã chọn. Xem bảng preview để xác nhận phân loại trước khi chạy.
+3. Bấm `Chạy chuẩn hóa và tạo 3 biểu đồ`.
+4. Chỉ vào tổng số ảnh, số đạt, số bị từ chối, lỗi API và độ trễ Mean/Median/P95/P99.
+5. Ba biểu đồ được sinh từ chính lô vừa chạy: thời gian xử lý từng ảnh; throughput toàn lô/theo loại ảnh; chi phí AWS ước tính trên 1.000 ảnh dựa vào thời gian và dung lượng đo từ lô hiện tại. Có thể tải từng PNG và CSV kết quả.
+6. Nếu thay đổi danh sách ảnh, ứng dụng không hiển thị biểu đồ cũ như kết quả của lô mới; phải chạy lại lô để sinh biểu đồ tương ứng.
+7. Mục `Biểu đồ pilot tham chiếu...` là ba biểu đồ tổng hợp của bộ ảnh mẫu 20 ảnh, tách riêng với ba biểu đồ động của lô upload.
 
 ### Tab 3 — lịch sử và lưu trữ
 

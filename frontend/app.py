@@ -1,22 +1,30 @@
 import base64
+import sys
 from pathlib import Path
+from time import perf_counter
 import pandas as pd
 import requests
 import streamlit as st
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from frontend.batch_analytics import (
+    batch_fingerprint,
+    build_batch_charts,
+    calculate_batch_metrics,
+    infer_batch_image_type,
+)
+
 API_BASE = "http://localhost:8000"
-SAMPLES_DIR = Path(__file__).resolve().parents[1] / "data" / "samples"
-REPORTS_DIR = Path(__file__).resolve().parents[1] / "reports_and_charts"
+SAMPLES_DIR = PROJECT_ROOT / "data" / "samples"
+REPORTS_DIR = PROJECT_ROOT / "reports_and_charts"
 
 
 def infer_type_from_filename(filename: str) -> str | None:
     """Use familiar sample prefixes as a guard against selecting the wrong mode."""
-    stem = Path(filename).stem.lower().replace("-", "_")
-    if stem.startswith(("idcard", "id_card", "student_id")):
-        return "id_card"
-    if stem.startswith(("evidence", "minhchung", "minh_chung")):
-        return "evidence"
-    return None
+    return infer_batch_image_type(filename)
 
 st.set_page_config(
     page_title="Hệ thống Chuẩn hóa Ảnh Sinh viên (Serverless)",
@@ -153,129 +161,230 @@ with tab1:
 # TAB 2: XỬ LÝ HÀNG LOẠT & BỘ MẪU DEMO
 # ==============================================================================
 with tab2:
-    st.markdown("Tải lên nhiều ảnh cùng lúc hoặc quét trực tiếp thư mục `data/samples/` (sau khi giải nén bộ 20 ảnh mẫu).")
-
-    st.subheader("Biểu đồ benchmark và ước tính chi phí")
-    st.warning(
-        "CSV benchmark Serverless/Container thực tế chưa có trong repo. Hai biểu đồ độ trễ và "
-        "thông lượng bên dưới là pilot local trên bộ 20 ảnh demo, không phải kết quả so sánh cloud. "
-        "Biểu đồ chi phí là mô hình ước tính theo giả định ghi trong AWS_COST_MODEL_ASSUMPTIONS.md."
+    st.markdown(
+        "Chọn nhiều ảnh từ máy tính hoặc dùng bộ ảnh mẫu. Sau khi nhấn **Chạy chuẩn hóa**, "
+        "hệ thống sẽ tạo ba biểu đồ chỉ từ kết quả của đúng lô ảnh vừa xử lý."
     )
-    chart_specs = [
-        (
-            "benchmark_latency_comparison.png",
-            "Độ trễ — Mean, Median, P95, P99",
-            "60 lượt đo/mức tải; warm worker; đơn vị ms.",
-        ),
-        (
-            "benchmark_throughput_comparison.png",
-            "Thông lượng theo số worker",
-            "20 ảnh/batch; trung bình 3 batch/mức tải; đơn vị ảnh/giây.",
-        ),
-        (
-            "aws_cost_per_1000_comparison.png",
-            "Chi phí AWS ước tính trên 1.000 ảnh",
-            "Lambda 1 GB so với Fargate 0.25 vCPU/0.5 GB chạy 730 giờ/tháng.",
-        ),
-    ]
-    chart_columns = st.columns(2)
-    for column, spec in zip(chart_columns, chart_specs[:2]):
-        chart_path = REPORTS_DIR / spec[0]
-        with column:
-            st.markdown(f"**{spec[1]}**")
-            if chart_path.is_file():
-                st.image(str(chart_path), use_container_width=True)
-                st.caption(spec[2])
-            else:
-                st.info(f"Chưa có biểu đồ `{spec[0]}`. Chạy scripts/build_benchmark_charts.py để tạo.")
-
-    cost_chart = REPORTS_DIR / chart_specs[2][0]
-    st.markdown(f"**{chart_specs[2][1]}**")
-    if cost_chart.is_file():
-        st.image(str(cost_chart), use_container_width=True)
-        st.caption(chart_specs[2][2])
-    else:
-        st.info(f"Chưa có biểu đồ `{chart_specs[2][0]}`. Chạy scripts/build_benchmark_charts.py để tạo.")
-
     batch_source = st.radio(
         "Nguồn dữ liệu hàng loạt:",
         ["Chọn nhiều tệp từ máy tính", "Quét thư mục cục bộ data/samples/"],
         horizontal=True,
+        key="batch_source",
     )
 
     batch_items: list[tuple[str, bytes, str]] = []
 
     if batch_source == "Chọn nhiều tệp từ máy tính":
         b_mode = st.selectbox(
-            "Áp dụng loại ảnh cho cả lô:",
+            "Loại ảnh mặc định cho tệp không nhận dạng được từ tên:",
             ["Ảnh thẻ sinh viên (id_card)", "Ảnh minh chứng hoạt động (evidence)"],
-            key="batch_mode",
+            key="batch_default_mode",
         )
-        b_type = "id_card" if "id_card" in b_mode else "evidence"
+        default_type = "id_card" if "id_card" in b_mode else "evidence"
         multi_files = st.file_uploader(
-            "Chọn danh sách ảnh:",
+            "Chọn danh sách ảnh (có thể chọn cả ảnh thẻ và ảnh minh chứng):",
             type=["jpg", "jpeg", "png"],
             accept_multiple_files=True,
             key="batch_uploader",
         )
         if multi_files:
-            mismatched_files = [
-                (f.name, infer_type_from_filename(f.name))
-                for f in multi_files
-                if infer_type_from_filename(f.name) not in (None, b_type)
-            ]
-            if mismatched_files:
-                details = ", ".join(f"{name} (gợi ý {hint})" for name, hint in mismatched_files)
-                st.error(
-                    f"Có tệp không khớp loại ảnh đang chọn ({b_type}): {details}. "
-                    "Hãy tách riêng lô ảnh hoặc chọn lại loại ảnh trước khi chạy."
-                )
-            else:
-                for f in multi_files:
-                    batch_items.append((f.name, f.getvalue(), b_type))
+            type_preview = []
+            for uploaded_file in multi_files:
+                inferred_type = infer_type_from_filename(uploaded_file.name)
+                selected_type = inferred_type or default_type
+                batch_items.append((uploaded_file.name, uploaded_file.getvalue(), selected_type))
+                type_preview.append({
+                    "Tên tệp": uploaded_file.name,
+                    "Loại ảnh áp dụng": "Ảnh thẻ" if selected_type == "id_card" else "Ảnh minh chứng",
+                    "Cách xác định": "Tự nhận dạng theo tên tệp" if inferred_type else "Theo loại mặc định đã chọn",
+                    "Dung lượng (KB)": round(uploaded_file.size / 1024, 1),
+                })
+            st.caption("Có thể trộn hai loại ảnh trong cùng một lô. Tên bắt đầu bằng `idcard_`, `id_card_`, `evidence_` sẽ được tự phân loại; tên khác dùng loại mặc định bên trên.")
+            st.dataframe(pd.DataFrame(type_preview), use_container_width=True, hide_index=True)
     else:
         sample_files = sorted(
             [p for p in SAMPLES_DIR.glob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"}]
         ) if SAMPLES_DIR.exists() else []
         st.info(f"Tìm thấy **{len(sample_files)}** tệp ảnh trong `{SAMPLES_DIR}`.")
         for p in sample_files:
-            inferred_type = "evidence" if "evidence" in p.stem.lower() else "id_card"
+            inferred_type = infer_type_from_filename(p.name) or "id_card"
             batch_items.append((p.name, p.read_bytes(), inferred_type))
 
-    if batch_items and st.button(f"Chạy chuẩn hóa hàng loạt ({len(batch_items)} ảnh)", type="primary"):
+    current_fingerprint = batch_fingerprint(batch_items) if batch_items else None
+    if batch_items:
+        st.info(f"Đã chọn **{len(batch_items)} ảnh**. Biểu đồ sẽ được tạo sau khi xử lý xong lô ảnh này.")
+
+    if batch_items and st.button(f"Chạy chuẩn hóa và tạo 3 biểu đồ ({len(batch_items)} ảnh)", type="primary", key="btn_batch_run"):
         progress = st.progress(0)
-        summary_rows = []
+        summary_rows: list[dict[str, object]] = []
+        batch_started = perf_counter()
         for idx, (fname, fbytes, ftype) in enumerate(batch_items, start=1):
-            resp = requests.post(
-                f"{API_BASE}/api/v1/normalize",
-                files={"file": (fname, fbytes, "image/jpeg")},
-                data={"image_type": ftype},
-                timeout=30,
-            )
-            if resp.status_code == 200:
-                res = resp.json()
+            request_started = perf_counter()
+            try:
+                resp = requests.post(
+                    f"{API_BASE}/api/v1/normalize",
+                    files={"file": (fname, fbytes, "image/png" if fname.lower().endswith(".png") else "image/jpeg")},
+                    data={"image_type": ftype},
+                    timeout=90,
+                )
+                request_elapsed_ms = (perf_counter() - request_started) * 1000
+                if resp.status_code == 200:
+                    res = resp.json()
+                    succeeded = bool(res.get("success"))
+                    input_size = int(res.get("original_size_bytes") or len(fbytes))
+                    output_size = int(res.get("output_size_bytes") or 0)
+                    summary_rows.append({
+                        "job_id": res.get("job_id"),
+                        "filename": fname,
+                        "image_type": ftype,
+                        "status": "COMPLETED" if succeeded else "REJECTED",
+                        "success": succeeded,
+                        "code": res.get("code", "UNKNOWN"),
+                        "face_count": res.get("face_count"),
+                        "output_resolution": res.get("output_resolution"),
+                        "processing_ms": float(res["processing_ms"]) if res.get("processing_ms") is not None else None,
+                        "request_elapsed_ms": round(request_elapsed_ms, 2),
+                        "input_size_bytes": input_size,
+                        "output_size_bytes": output_size,
+                        "message": res.get("message", ""),
+                    })
+                else:
+                    summary_rows.append({
+                        "job_id": None, "filename": fname, "image_type": ftype,
+                        "status": "API_ERROR", "success": False,
+                        "code": f"HTTP_{resp.status_code}", "face_count": None,
+                        "output_resolution": None, "processing_ms": None,
+                        "request_elapsed_ms": round(request_elapsed_ms, 2),
+                        "input_size_bytes": len(fbytes), "output_size_bytes": 0,
+                        "message": resp.text[:500],
+                    })
+            except requests.RequestException as exc:
+                request_elapsed_ms = (perf_counter() - request_started) * 1000
                 summary_rows.append({
-                    "JobID": res["job_id"],
-                    "Tên tệp": fname,
-                    "Loại ảnh": ftype,
-                    "Trạng thái": "COMPLETED" if res["success"] else "REJECTED",
-                    "Mã kết quả": res["code"],
-                    "Số mặt": res["face_count"],
-                    "Đầu ra (px)": res["output_resolution"],
-                    "Dung lượng (KB)": round((res["output_size_bytes"] or 0) / 1024, 1),
-                    "Thời gian (ms)": res["processing_ms"],
-                    "Thông báo": res["message"],
+                    "job_id": None, "filename": fname, "image_type": ftype,
+                    "status": "API_ERROR", "success": False,
+                    "code": "REQUEST_ERROR", "face_count": None,
+                    "output_resolution": None, "processing_ms": None,
+                    "request_elapsed_ms": round(request_elapsed_ms, 2),
+                    "input_size_bytes": len(fbytes), "output_size_bytes": 0,
+                    "message": str(exc)[:500],
                 })
             progress.progress(idx / len(batch_items))
 
-        if summary_rows:
-            df_batch = pd.DataFrame(summary_rows)
-            c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Tổng ảnh chạy", len(df_batch))
-            c2.metric("Đạt chuẩn", int((df_batch["Trạng thái"] == "COMPLETED").sum()))
-            c3.metric("Bị từ chối", int((df_batch["Trạng thái"] == "REJECTED").sum()))
-            c4.metric("Độ trễ TB", f"{df_batch['Thời gian (ms)'].mean():.2f} ms")
-            st.dataframe(df_batch, use_container_width=True)
+        batch_wall_ms = (perf_counter() - batch_started) * 1000
+        st.session_state["last_batch_result"] = {
+            "fingerprint": current_fingerprint,
+            "rows": summary_rows,
+            "batch_wall_ms": batch_wall_ms,
+        }
+
+    saved_batch = st.session_state.get("last_batch_result")
+    if saved_batch and current_fingerprint and saved_batch.get("fingerprint") == current_fingerprint:
+        rows = saved_batch["rows"]
+        metrics = calculate_batch_metrics(rows, float(saved_batch["batch_wall_ms"]))
+        st.divider()
+        st.subheader("Kết quả và 3 biểu đồ của lô ảnh vừa upload")
+        metric_columns = st.columns(5)
+        metric_columns[0].metric("Tổng ảnh", metrics["image_count"])
+        metric_columns[1].metric("Thành công", metrics["success_count"])
+        metric_columns[2].metric("Từ chối", metrics["rejected_count"])
+        metric_columns[3].metric("Lỗi API", metrics["api_error_count"])
+        metric_columns[4].metric("Throughput API", f"{metrics['throughput'].get('Toàn bộ lô', 0.0):.2f} ảnh/s")
+
+        latency = metrics["latency"]
+        if latency["count"]:
+            latency_columns = st.columns(4)
+            latency_columns[0].metric("Mean", f"{latency['mean_ms']:.1f} ms")
+            latency_columns[1].metric("Median", f"{latency['median_ms']:.1f} ms")
+            latency_columns[2].metric("P95", f"{latency['p95_ms']:.1f} ms")
+            latency_columns[3].metric("P99", f"{latency['p99_ms']:.1f} ms")
+
+        result_table = pd.DataFrame([
+            {
+                "JobID": row["job_id"],
+                "Tên tệp": row["filename"],
+                "Loại ảnh": row["image_type"],
+                "Trạng thái": row["status"],
+                "Mã kết quả": row["code"],
+                "Số mặt": row["face_count"],
+                "Đầu ra (px)": row["output_resolution"],
+                "Gốc (KB)": round(row["input_size_bytes"] / 1024, 1),
+                "Sau xử lý (KB)": round(row["output_size_bytes"] / 1024, 1),
+                "Xử lý (ms)": row["processing_ms"],
+                "Request (ms)": row["request_elapsed_ms"],
+                "Thông báo": row["message"],
+            }
+            for row in rows
+        ])
+        st.dataframe(result_table, use_container_width=True, hide_index=True)
+        st.download_button(
+            "Tải kết quả lô ảnh (.csv)",
+            data=result_table.to_csv(index=False).encode("utf-8-sig"),
+            file_name="batch_image_results.csv",
+            mime="text/csv",
+        )
+
+        charts = build_batch_charts(rows, metrics)
+        chart_columns = st.columns(2)
+        for index, (title, filename, note, png_bytes) in enumerate(charts):
+            if index < 2:
+                with chart_columns[index]:
+                    st.markdown(f"**{title}**")
+                    st.image(png_bytes, use_container_width=True)
+                    st.caption(note)
+                    st.download_button(
+                        "Tải biểu đồ PNG",
+                        data=png_bytes,
+                        file_name=filename,
+                        mime="image/png",
+                        key=f"download_{filename}",
+                    )
+            else:
+                st.markdown(f"**{title}**")
+                st.image(png_bytes, use_container_width=True)
+                st.caption(note)
+                st.download_button(
+                    "Tải biểu đồ PNG",
+                    data=png_bytes,
+                    file_name=filename,
+                    mime="image/png",
+                    key=f"download_{filename}",
+                )
+
+        costs = metrics["costs"]
+        st.caption(
+            "Giả định chi phí: AWS Singapore; Lambda x86 1 GB; Fargate 0,25 vCPU/0,5 GB chỉ chạy trong thời gian xử lý lô; "
+            "S3 Standard lưu 1 tháng. Thời gian local là proxy để ngoại suy, không phải số đo trên AWS; chưa gồm VAT, "
+            "data transfer, CloudWatch Logs, API Gateway/ALB, database và Free Tier."
+        )
+        cost_table = pd.DataFrame([
+            {"Kiến trúc": "AWS Lambda (Serverless)", "Compute (USD)": costs["lambda_compute_usd"], "Request (USD)": costs["lambda_request_usd"], "S3 (USD)": costs["s3_total_usd"], "Tổng / 1.000 ảnh (USD)": costs["lambda_total_usd"]},
+            {"Kiến trúc": "AWS Fargate (container theo batch)", "Compute (USD)": costs["fargate_compute_usd"], "Request (USD)": 0.0, "S3 (USD)": costs["s3_total_usd"], "Tổng / 1.000 ảnh (USD)": costs["fargate_total_usd"]},
+        ])
+        st.dataframe(cost_table, use_container_width=True, hide_index=True)
+    elif saved_batch and batch_items:
+        st.info("Danh sách ảnh hiện tại đã thay đổi so với lô đã chạy. Nhấn **Chạy chuẩn hóa** để tạo lại ba biểu đồ theo đúng danh sách mới.")
+    elif not batch_items:
+        st.info("Hãy chọn ít nhất một ảnh. Ba biểu đồ sẽ xuất hiện sau khi lô ảnh được xử lý.")
+
+    with st.expander("Biểu đồ pilot tham chiếu trên bộ 20 ảnh mẫu (không phải kết quả của lô upload hiện tại)"):
+        st.warning(
+            "Đây là kết quả benchmark pilot local đã lưu sẵn. Khi bạn upload và chạy một lô ảnh mới, "
+            "ba biểu đồ động ở phía trên sẽ được tính lại từ chính lô đó."
+        )
+        pilot_specs = [
+            ("benchmark_latency_comparison.png", "Độ trễ pilot chung"),
+            ("benchmark_throughput_comparison.png", "Thông lượng pilot chung"),
+            ("aws_cost_per_1000_comparison.png", "Chi phí pilot chung"),
+        ]
+        for start in (0, 2):
+            cols = st.columns(2)
+            for col, (filename, label) in zip(cols, pilot_specs[start:start + 2]):
+                path = REPORTS_DIR / filename
+                with col:
+                    if path.is_file():
+                        st.markdown(f"**{label}**")
+                        st.image(str(path), use_container_width=True)
 
 # ==============================================================================
 # TAB 3: LỊCH SỬ MINIO & THỐNG KÊ SQL SERVER

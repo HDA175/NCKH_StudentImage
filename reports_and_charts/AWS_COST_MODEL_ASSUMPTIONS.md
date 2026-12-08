@@ -22,3 +22,13 @@
 | **Tổng / 1.000 ảnh** | **$0.076348** | **$11.310309** |
 
 Lưu ý: Fargate total là trường hợp 1 task 0.25 vCPU/0.5 GB giữ luôn trong 730 giờ và chỉ xử lý 1.000 ảnh trong tháng. Nếu task chỉ bật theo thời gian batch, phải thay 730 giờ bằng thời gian Task thực tế. Mô hình hiện tại chưa tính phí ECR image pull, CloudWatch Logs hoặc tải dữ liệu ra Internet.
+
+## Ước tính động trong Tab 2 theo lô ảnh được upload
+
+Ba biểu đồ động trong Tab 2 không đọc lại số liệu pilot cố định ở trên. Chúng lấy `processing_ms`, thời gian request đo từ Streamlit, dung lượng file đầu vào/đầu ra và trạng thái của đúng lô vừa chạy.
+
+- Biểu đồ độ trễ dùng `processing_ms` trả về từ Image Core, vẽ theo từng ảnh và các thống kê Mean/Median/P95/P99.
+- Biểu đồ thông lượng dùng thời gian batch thực tế để tính ảnh/giây toàn lô; breakdown theo loại ảnh dùng tổng thời gian request tương ứng.
+- Biểu đồ chi phí ngoại suy lên 1.000 ảnh từ trung bình của lô hiện tại. Lambda dùng `processing_ms` làm proxy thời gian compute, 1 GB x86 và request charge. Fargate dùng cấu hình giả định 0,25 vCPU/0,5 GB và thời gian request local làm proxy cho thời gian task hoạt động theo batch (không phải task chạy 730 giờ/tháng). S3 tính 1 PUT ảnh gốc/ảnh upload và 1 PUT ảnh chuẩn hóa cho mỗi ảnh thành công, cộng lưu trữ một tháng theo dung lượng quan sát. API hiện tại xử lý bytes trong RAM sau khi upload ảnh gốc, nên không cần GET object từ S3 trong chính lượt chuẩn hóa.
+
+Các thời gian local chỉ là proxy; không đại diện thời gian thực thi Lambda/Fargate. Đây là mô hình minh họa động cho bộ ảnh đang chọn, không phải hóa đơn, phép đo cloud hoặc báo giá cam kết. Chưa gồm VAT, data transfer, logs, API Gateway/ALB, database, ECR, retries, chi phí khởi chạy task và Free Tier.

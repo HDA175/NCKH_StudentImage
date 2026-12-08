@@ -8,6 +8,8 @@
 
 The first two PNGs are **local pilot measurements**, not measured AWS Lambda or ECS/Fargate results. The actual Serverless/Container benchmark CSVs were not found in the project at the time these reports were generated. See `benchmark_data_status.md`.
 
+The Streamlit Tab 2 also creates three **in-memory, batch-specific PNG charts** after a selected upload batch has been processed. Those charts are displayed in the UI and have download buttons; they are not the fixed pilot PNGs listed above. Their metrics come from the files and API results in the current batch.
+
 ## Data and methodology
 
 - `local_pipeline_pilot_raw.csv`, `local_pipeline_pilot_batches.csv`, `local_pipeline_pilot_summary.csv`: measured local pilot data.
