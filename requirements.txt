@@ -12,4 +12,5 @@ uvicorn
 python-multipart
 requests
 pandas
+streamlit>=1.40,<2.0
 
