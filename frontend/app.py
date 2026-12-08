@@ -6,6 +6,7 @@ import streamlit as st
 
 API_BASE = "http://localhost:8000"
 SAMPLES_DIR = Path(__file__).resolve().parents[1] / "data" / "samples"
+REPORTS_DIR = Path(__file__).resolve().parents[1] / "reports_and_charts"
 
 st.set_page_config(
     page_title="Hệ thống Chuẩn hóa Ảnh Sinh viên (Serverless)",
@@ -133,6 +134,49 @@ with tab1:
 # ==============================================================================
 with tab2:
     st.markdown("Tải lên nhiều ảnh cùng lúc hoặc quét trực tiếp thư mục `data/samples/` (sau khi giải nén bộ 20 ảnh mẫu).")
+
+    st.subheader("Biểu đồ benchmark và ước tính chi phí")
+    st.warning(
+        "CSV benchmark Serverless/Container thực tế chưa có trong repo. Hai biểu đồ độ trễ và "
+        "thông lượng bên dưới là pilot local trên bộ 20 ảnh demo, không phải kết quả so sánh cloud. "
+        "Biểu đồ chi phí là mô hình ước tính theo giả định ghi trong AWS_COST_MODEL_ASSUMPTIONS.md."
+    )
+    chart_specs = [
+        (
+            "benchmark_latency_comparison.png",
+            "Độ trễ — Mean, Median, P95, P99",
+            "60 lượt đo/mức tải; warm worker; đơn vị ms.",
+        ),
+        (
+            "benchmark_throughput_comparison.png",
+            "Thông lượng theo số worker",
+            "20 ảnh/batch; trung bình 3 batch/mức tải; đơn vị ảnh/giây.",
+        ),
+        (
+            "aws_cost_per_1000_comparison.png",
+            "Chi phí AWS ước tính trên 1.000 ảnh",
+            "Lambda 1 GB so với Fargate 0.25 vCPU/0.5 GB chạy 730 giờ/tháng.",
+        ),
+    ]
+    chart_columns = st.columns(2)
+    for column, spec in zip(chart_columns, chart_specs[:2]):
+        chart_path = REPORTS_DIR / spec[0]
+        with column:
+            st.markdown(f"**{spec[1]}**")
+            if chart_path.is_file():
+                st.image(str(chart_path), use_container_width=True)
+                st.caption(spec[2])
+            else:
+                st.info(f"Chưa có biểu đồ `{spec[0]}`. Chạy scripts/build_benchmark_charts.py để tạo.")
+
+    cost_chart = REPORTS_DIR / chart_specs[2][0]
+    st.markdown(f"**{chart_specs[2][1]}**")
+    if cost_chart.is_file():
+        st.image(str(cost_chart), use_container_width=True)
+        st.caption(chart_specs[2][2])
+    else:
+        st.info(f"Chưa có biểu đồ `{chart_specs[2][0]}`. Chạy scripts/build_benchmark_charts.py để tạo.")
+
     batch_source = st.radio(
         "Nguồn dữ liệu hàng loạt:",
         ["Chọn nhiều tệp từ máy tính", "Quét thư mục cục bộ data/samples/"],

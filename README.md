@@ -106,3 +106,20 @@ Chương trình đánh giá bài toán phân loại ảnh thẻ **đạt/không 
 
 Kết quả xử lý từng ảnh demo được trình bày trong gallery và `sample_dataset_summary.csv`. Không tính Precision/Recall/F1 trên bộ Pexels. Muốn báo cáo kết quả nghiên cứu, nhóm cần bộ ảnh có quyền sử dụng cho đánh giá AI, được ẩn danh phù hợp, có nhãn chuẩn độc lập và tập test đủ lớn. YuNet là bộ phát hiện khuôn mặt; nó không nhận diện danh tính.
 
+## 9. Pilot hiệu năng và ước tính chi phí AWS
+
+Hiện repo chưa có hai CSV benchmark thực tế Serverless/Container. Để tận dụng bộ demo 20 ảnh hiện có, có thể chạy pilot local (không được ghi nhãn là benchmark cloud):
+
+```powershell
+py .\scripts\benchmark_local_pipeline.py --repeats 3 --levels 1 2 4
+py .\scripts\build_benchmark_charts.py
+```
+
+Các kết quả local được lưu tại `reports_and_charts/local_pipeline_pilot_*.csv`. Ba biểu đồ cố định cho Tab 2 Streamlit:
+
+- `benchmark_latency_comparison.png`
+- `benchmark_throughput_comparison.png`
+- `aws_cost_per_1000_comparison.png`
+
+Giả định và nguồn giá AWS được ghi trong `reports_and_charts/AWS_COST_MODEL_ASSUMPTIONS.md` và `reports_and_charts/aws_cost_assumptions.csv`. Hai file `serverless_benchmark_template.csv` và `container_benchmark_template.csv` mô tả schema để nhận dữ liệu đo thực tế; khi có CSV gốc, cần tính lại so sánh kiến trúc thay vì dùng số liệu local pilot.
+

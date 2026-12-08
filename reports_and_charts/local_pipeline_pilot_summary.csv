@@ -1,0 +1,10 @@
+﻿scope,concurrency,image_type,sample_count,success_count,success_rate_percent,mean_ms,median_ms,p95_ms,p99_ms,throughput_images_per_sec,latency_metric,caveat
+local_warm_process_pilot,1,all,60,51,85.0,551.399,413.705,1292.809,1418.999,1.785,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark
+local_warm_process_pilot,1,id_card,36,27,75.0,689.388,527.085,1348.812,1457.147,,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark
+local_warm_process_pilot,1,evidence,24,24,100.0,344.414,342.705,488.001,489.183,,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark
+local_warm_process_pilot,2,all,60,51,85.0,784.936,604.03,2029.157,2094.588,2.4974,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark
+local_warm_process_pilot,2,id_card,36,27,75.0,1031.793,780.995,2038.73,2117.714,,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark
+local_warm_process_pilot,2,evidence,24,24,100.0,414.65,412.605,693.209,839.842,,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark
+local_warm_process_pilot,4,all,60,51,85.0,1266.877,1026.765,2848.565,3024.812,3.0486,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark
+local_warm_process_pilot,4,id_card,36,27,75.0,1624.616,1408.48,2897.695,3065.513,,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark
+local_warm_process_pilot,4,evidence,24,24,100.0,730.269,697.075,1054.507,1084.825,,process_image.processing_ms,Local Windows process-pool pilot; not AWS Lambda or ECS/Fargate benchmark

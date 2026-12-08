@@ -1,0 +1,17 @@
+﻿component,assumption,value,unit,source
+AWS Region,Asia Pacific (Singapore) ap-southeast-1,Asia Pacific (Singapore) ap-southeast-1,,https://cloudcostcalc.vercel.app/regions/ap-southeast-1
+Lambda architecture,"Linux x86, 1 GB memory, one invocation per uploaded image",1,GB,https://aws.amazon.com/lambda/pricing/
+Lambda compute price,"On-demand list price, x86",1.667e-05,USD/GB-second,https://cloudcostcalc.vercel.app/regions/ap-southeast-1
+Lambda request price,On-demand request price,0.2,USD/1M requests,https://cloudcostcalc.vercel.app/regions/ap-southeast-1
+Lambda execution duration,"Mean from local pilot (proxy only, not measured on Lambda)",551.3986666666667,ms/image,reports_and_charts/local_pipeline_pilot_summary.csv
+Fargate size,"Linux x86, 0.25 vCPU and 0.5 GB RAM",0.25 vCPU / 0.5 GB,task,https://aws.amazon.com/fargate/pricing/
+Fargate vCPU rate,Asia Pacific Singapore on-demand,0.05056,USD/vCPU-hour,https://instances.usage.ai/fargate?region=ap-southeast-1
+Fargate memory rate,Asia Pacific Singapore on-demand,0.00553,USD/GB-hour,https://instances.usage.ai/fargate?region=ap-southeast-1
+Fargate uptime,"Always-on for 730 hours/month; all fixed compute allocated to 1,000 images/month",730,hours/month,Explicit modelling assumption
+S3 Standard storage rate,Singapore region list price,0.025,USD/GB-month,https://cloudcostcalc.vercel.app/regions/ap-southeast-1
+S3 PUT request price,"PUT requests, shared request model",0.005,"USD/1,000 requests",https://cloudtier.io/storage/aws/aws-s3-standard/
+S3 GET request price,"GET requests, shared request model",0.0004,"USD/1,000 requests",https://cloudtier.io/storage/aws/aws-s3-standard/
+Image input size,Average bytes of 20 local demo images,2090737.1,bytes/image,reports_and_charts/local_pipeline_pilot_raw.csv
+Image output size,Average successful output bytes (17 successful out of 20 first-run images),128951.23529411765,bytes/success,reports_and_charts/local_pipeline_pilot_raw.csv
+Output write rate,Observed first-run success rate used as output writes ratio,0.85,fraction,reports_and_charts/local_pipeline_pilot_raw.csv
+Retention,Input and successful output objects retained for one month,1,month,Explicit modelling assumption

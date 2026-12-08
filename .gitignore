@@ -16,6 +16,17 @@ data/demo/*
 !data/demo/no_face_synthetic.png
 reports_and_charts/*
 !reports_and_charts/README.md
+!reports_and_charts/benchmark_latency_comparison.png
+!reports_and_charts/benchmark_throughput_comparison.png
+!reports_and_charts/aws_cost_per_1000_comparison.png
+!reports_and_charts/local_pipeline_pilot_raw.csv
+!reports_and_charts/local_pipeline_pilot_batches.csv
+!reports_and_charts/local_pipeline_pilot_summary.csv
+!reports_and_charts/aws_cost_assumptions.csv
+!reports_and_charts/AWS_COST_MODEL_ASSUMPTIONS.md
+!reports_and_charts/benchmark_data_status.md
+!reports_and_charts/serverless_benchmark_template.csv
+!reports_and_charts/container_benchmark_template.csv
 handover/
 *.zip
 

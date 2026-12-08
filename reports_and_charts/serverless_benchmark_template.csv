@@ -1,0 +1,1 @@
+run_id,architecture,load_level,concurrency,image_id,image_type,success,processing_ms,cold_start,request_start_utc,request_end_utc,batch_start_utc,batch_end_utc
