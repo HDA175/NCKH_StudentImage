@@ -1,48 +1,38 @@
-# Trạng thái bàn giao – Hà Đức Anh
+# Trạng thái bàn giao repository
 
-Ngày cập nhật: 01/12/2026.
+## 1. Sản phẩm trong repository
 
-## 1. Sản phẩm đã hoàn thiện
+- `image_core/`: xác thực ảnh JPG/PNG, xử lý EXIF, phát hiện khuôn mặt bằng YuNet, chuẩn hóa ảnh thẻ/ảnh minh chứng và nén JPEG dưới giới hạn cấu hình.
+- `models/`: mô hình YuNet ONNX, thông tin giấy phép và hướng dẫn xác minh/tải mô hình.
+- `backend/`: FastAPI, kết nối object storage tương thích S3 và SQL Server.
+- `frontend/`: giao diện Streamlit ba tab và thống kê batch/biểu đồ.
+- `tests/`: 19 bài kiểm thử tự động.
+- `docs/`: hướng dẫn demo, mô tả thuật toán, hợp đồng tích hợp và phân công/bàn giao thành viên.
 
-- `image_core/`: kiểm tra file ảnh, hiệu chỉnh EXIF, phát hiện khuôn mặt YuNet, tự thử góc xoay cho ảnh thẻ nằm ngang, crop 3:4, chuẩn hóa 600×800, resize ảnh minh chứng, nén JPEG dưới 200.000 bytes.
-- `models/`: YuNet ONNX, giấy phép và hướng dẫn xác minh SHA-256.
-- `requirements.txt`, `README.md`, CLI, ví dụ tích hợp Streamlit, công cụ audit dữ liệu, tạo nhãn, đánh giá chỉ số và tạo gallery.
-- `data/samples/`: 20 ảnh Pexels cho demo, kèm `sources.csv` ghi tác giả/URL/giấy phép và `data/labels.csv` có nhãn thủ công.
-- `outputs/sample_dataset/`: 5 trang gallery cho 20 ảnh, ảnh kết quả/JSON thành công và bảng thống kê xử lý theo từng ảnh.
-- `docs/algorithm_and_image_evaluation.md`: mô tả thuật toán và kết quả demo, đã cập nhật theo code mới.
-- `handover/for_tai.zip`, `handover/for_dung.zip`: hai gói bàn giao riêng.
-- `handover/dataset_20_images.zip`: bộ ảnh demo, nhãn và nguồn để nhóm dùng nội bộ.
+## 2. Kiểm thử và CI
 
-## 2. Bộ dữ liệu demo 20 ảnh
+- Chạy local: `py -m pytest -q`.
+- Kết quả xác nhận tại máy phát triển trong lần hoàn thiện nộp bài: **19 passed**.
+- GitHub Actions workflow: `.github/workflows/tests.yml`; chạy khi push, pull request hoặc `workflow_dispatch`.
+- Các test được thiết kế độc lập với ảnh người thật: tạo ảnh tổng hợp trong test, dùng detector giả lập ở các bài kiểm tra không cần kiểm chứng YuNet thật; một số test vẫn nạp model YuNet đi kèm để xác minh model và nhánh từ chối ảnh không có khuôn mặt.
 
-- 10 ảnh có một người, dùng minh họa nhánh ảnh thẻ.
-- 2 ảnh nhóm, có lần lượt 4 và 3 người, dùng minh họa nhánh ảnh thẻ từ chối nhiều khuôn mặt.
-- 8 ảnh hoạt động/lớp học, dùng minh họa nhánh `evidence`.
-- Tất cả 20 file ảnh có hàng tương ứng trong `data/labels.csv` với `split=demo`; nguồn và giấy phép ghi trong `data/samples/sources.csv`.
-- Đây là ảnh stock Pexels để demo pipeline, không phải ảnh sinh viên TDMU và không đại diện cho dữ liệu nghiên cứu thực tế. Pexels cho phép dùng miễn phí, attribution không bắt buộc; điều khoản hạn chế việc biên soạn nội dung thành dataset ML/AI khi chưa có quyền phù hợp.
+## 3. Ảnh mẫu và quyền sử dụng
 
-## 3. Đánh giá demo
+- Chỉ giữ ảnh tổng hợp không có người `data/demo/no_face_synthetic.png` trong repository làm fixture âm.
+- Ảnh Pexels người thật không được phân phối trong Git repository. Metadata nguồn được giữ tại `data/samples/sources.csv`; thư mục `data/samples/` bị `.gitignore` loại trừ để ảnh chỉ tồn tại cục bộ trên máy có quyền sử dụng.
+- Bộ nhãn `data/labels.csv` là metadata của bộ ảnh từng dùng cục bộ. Các script audit bộ 20 ảnh chỉ chạy khi người dùng đã tự chuẩn bị đầy đủ ảnh hợp lệ và nhãn tương ứng.
 
-Audit: 20/20 ảnh, không có lỗi cấu trúc, không thiếu nhãn và không có file trùng SHA-256. 20 ảnh được gắn split `demo` và không được dùng để tính Precision/Recall/F1.
+## 4. Phạm vi triển khai
 
-Kết quả xử lý từng ảnh được trình bày trong 5 trang gallery và `sample_dataset_summary.csv`. Có một ảnh chân dung khó mà YuNet không phát hiện được; đây là ghi chú kỹ thuật để nhóm nhìn thấy giới hạn khi demo, không phải chỉ số benchmark.
+Prototype hiện chạy cục bộ theo luồng Streamlit → FastAPI → Image Core → RustFS (S3-compatible) → SQL Server. Chưa có Lambda function, S3 event notification, SQS/Step Functions hoặc triển khai AWS thực tế. Biểu đồ chi phí AWS trong prototype là ước tính từ số đo local và giả định đơn giá, không phải benchmark cloud.
 
-Kiểm thử code: **14 test passed** sau khi bổ sung kiểm tra ít nhất một khuôn mặt cho ảnh minh chứng. Gallery vẽ bounding box trên ảnh thu nhỏ sau khi resize để khung YuNet vẫn nhìn thấy.
+## 5. Bàn giao thành viên
 
-## 4. Gói bàn giao cho các thành viên
+Phân công và bằng chứng cho từng thành viên được ghi trong [`TEAM_CONTRIBUTIONS.md`](TEAM_CONTRIBUTIONS.md). Cụ thể, phần Trần Anh Dũng được nhóm ghi nhận là bàn giao bằng CSV/bảng phân tích, biểu đồ và nội dung báo cáo/slide riêng; không có commit cá nhân trong Git history của repository.
 
-### Văn Thành Tài
+## 6. Trước khi nộp
 
-`handover/for_tai.zip` chứa code `image_core`, model YuNet, requirements, CLI, script kiểm tra/evaluate, ví dụ Streamlit, hợp đồng interface và ảnh demo hiện có. Bộ 20 ảnh mẫu kèm nhãn/nguồn được đóng riêng trong `handover/dataset_20_images.zip`.
-
-### Trần Anh Dũng
-
-`handover/for_dung.zip` chứa bản nháp Thuật toán và Đánh giá ảnh, gallery 20 ảnh và CSV thông số xử lý. Cần giữ nguyên cảnh báo rằng ảnh stock chỉ minh họa pipeline, không đại diện sinh viên TDMU và không có F1 benchmark.
-
-## 5. GitHub
-
-- Repository local đã có trên nhánh `main`; GitHub CLI đã được cài ở phạm vi tài khoản người dùng.
-- `gh auth status` xác nhận chưa đăng nhập GitHub; chưa có remote GitHub và chưa push.
-- Người dùng đã xác nhận plugin GitHub đã kết nối, nhưng các thao tác repository không xuất hiện trong danh sách công cụ được cấp cho phiên này. Cần đăng nhập GitHub CLI hoặc mở được công cụ GitHub tương ứng, sau đó tạo repository riêng tư trước khi push. Không khẳng định đã tạo/push repository.
-- Ảnh stock và ảnh chân dung không được đưa vào repository công khai; bộ 20 ảnh được giữ trong ZIP riêng để bàn giao.
-
+1. Xác nhận GitHub Actions của commit cuối hoàn tất thành công.
+2. Xác nhận pull request/commit có nội dung thay đổi đã được đưa vào nhánh chính theo yêu cầu giảng viên.
+3. Gắn tag `ban-nop-2` vào commit cuối sau khi các thay đổi được chốt.
+4. Nộp URL repository và tên tag `ban-nop-2` trên Moodle.
