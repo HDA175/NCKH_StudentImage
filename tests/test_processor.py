@@ -17,6 +17,26 @@ def make_image(image_format: str = "JPEG", size: tuple[int, int] = (1600, 1200))
     return buffer.getvalue()
 
 
+class FixedFaceDetector:
+    """Deterministic detector double for tests that do not need photo assets."""
+
+    def __init__(self, faces):
+        self.faces = faces
+
+    def detect(self, image_rgb):
+        return [dict(face) for face in self.faces]
+
+
+def one_face():
+    return {
+        "x": 450,
+        "y": 300,
+        "width": 220,
+        "height": 280,
+        "confidence": 0.95,
+    }
+
+
 def test_validator_accepts_jpeg_and_png():
     assert validate_image_bytes(make_image("JPEG")).source_format == "JPEG"
     assert validate_image_bytes(make_image("PNG")).source_format == "PNG"
@@ -31,9 +51,13 @@ def test_validator_rejects_fake_image_bytes():
         raise AssertionError("Expected invalid image bytes to be rejected")
 
 
-def test_evidence_image_is_resized_and_jpeg_encoded():
-    image_path = MODEL_PATH.parents[1] / "data" / "samples" / "evidence_01.jpg"
-    result = process_image(image_path.read_bytes(), "evidence")
+def test_evidence_image_is_resized_and_jpeg_encoded(monkeypatch):
+    monkeypatch.setattr(
+        processor_module,
+        "_get_detector",
+        lambda *_args: FixedFaceDetector([one_face()]),
+    )
+    result = process_image(make_image("JPEG", size=(1800, 1400)), "evidence")
     assert result["success"] is True
     assert result["format"] == "JPEG"
     assert max(result["width"], result["height"]) <= 1280
@@ -51,24 +75,36 @@ def test_evidence_without_a_detected_person_is_rejected():
     assert result["image_bytes"] is None
 
 
-def test_distant_faces_in_evidence_are_detected_with_evidence_threshold():
-    # This sample's faces are small/distant: the ID-card threshold (0.70)
-    # misses them, while the evidence-specific threshold (0.50) detects them.
-    image_path = MODEL_PATH.parents[1] / "data" / "samples" / "evidence_03.jpg"
-    result = process_image(image_path.read_bytes(), "evidence")
+def test_evidence_uses_lower_face_confidence_threshold(monkeypatch):
+    # Verify the evidence branch requests its lower confidence threshold without
+    # relying on a third-party photograph being present in the repository.
+    observed_thresholds = []
+
+    def detector_factory(_model_path, score_threshold):
+        observed_thresholds.append(score_threshold)
+        return FixedFaceDetector([one_face()])
+
+    monkeypatch.setattr(processor_module, "_get_detector", detector_factory)
+    result = process_image(make_image("JPEG", size=(1920, 1080)), "evidence")
     assert result["success"] is True
     assert result["face_count"] >= 1
+    assert observed_thresholds == [0.50]
 
 
-def test_exif_orientation_is_applied_before_processing():
-    image_path = MODEL_PATH.parents[1] / "data" / "samples" / "idcard_02.jpg"
-    with Image.open(image_path) as source:
-        image = source.convert("RGB")
+def test_exif_orientation_is_applied_before_processing(monkeypatch):
+    image = Image.open(BytesIO(make_image("JPEG", size=(1600, 1200)))).convert("RGB")
     original_size = image.size
     exif = Image.Exif()
     exif[274] = 6  # Rotate 90 degrees clockwise when displayed.
     buffer = BytesIO()
     image.save(buffer, format="JPEG", exif=exif)
+    # The EXIF test is about orientation metadata, not face-model accuracy.
+    # A deterministic detection keeps it independent of licensed photo assets.
+    monkeypatch.setattr(
+        processor_module,
+        "_get_detector",
+        lambda *_args: FixedFaceDetector([one_face()]),
+    )
     result = process_image(buffer.getvalue(), "evidence")
     assert result["success"] is True
     assert (result["source_width"], result["source_height"]) == (original_size[1], original_size[0])
